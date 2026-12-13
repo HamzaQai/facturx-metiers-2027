@@ -1,0 +1,19 @@
+---
+import "../styles/global.css";
+import Simulator from "../components/Simulator.astro";
+import { SITE } from "../config/site";
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Simulateur intégré — {SITE.brand}</title>
+    <meta name="robots" content="noindex, follow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body class="bg-transparent p-2 text-[#0B1220] antialiased sm:p-4">
+    <Simulator placement="embed" embedMode={true} />
+  </body>
+</html>

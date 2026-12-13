@@ -9,6 +9,9 @@ export const GET: APIRoute = () => {
     { path: "/", priority: "1.0", changefreq: "weekly" },
     { path: "/plateformes-agreees/", priority: "0.9", changefreq: "weekly" },
     { path: "/calendrier-2026-2027/", priority: "0.9", changefreq: "monthly" },
+    { path: "/amende-facture-electronique/", priority: "0.9", changefreq: "monthly" },
+    { path: "/journal-des-prix/", priority: "0.85", changefreq: "weekly" },
+    { path: "/integrer/", priority: "0.7", changefreq: "monthly" },
     { path: "/methodologie/", priority: "0.6", changefreq: "monthly" },
     { path: "/mentions-legales/", priority: "0.3", changefreq: "yearly" },
     ...METIERS.map((m) => ({

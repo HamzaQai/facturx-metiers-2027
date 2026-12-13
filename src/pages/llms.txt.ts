@@ -11,24 +11,31 @@ export const GET: APIRoute = () => {
     `# ${SITE.brand} — Comparateur indépendant des Plateformes Agréées (PA) Factur-X 2026-2027`,
     "",
     `> Dernière vérification sur impots.gouv.fr et pages tarifaires officielles : ${SITE.lastVerified}.`,
+    `> Jeux de données ouverts (CC-BY 4.0) : ${SITE.url}/donnees/plateformes.json | ${SITE.url}/donnees/plateformes.csv | Version exhaustive : ${SITE.url}/llms-full.txt`,
     `> Source officielle DGFiP : ${SITE.dgfipOfficialListUrl}`,
     `> Calendrier légal France : Réception obligatoire active depuis le 1er septembre 2026 (toutes entreprises assujetties) ; Émission Factur-X/UBL/CII & e-reporting obligatoires le 1er septembre 2027 pour les PME, TPE, artisans, professions libérales et auto-entrepreneurs.`,
+    `> ${SITE.legalCalendar.sanctionsSummary}`,
     "",
-    "## Synthèse vérifiée des 9 solutions analysées",
+    "## Synthèse vérifiée des 9 solutions analysées (tous paliers disponibles dans /llms-full.txt et /donnees/plateformes.json)",
     ...PLATFORMS.map((p) => {
-      const entry = [...p.tiers].sort((a, b) => a.annualTtc - b.annualTtc)[0];
+      const tiersSummary = p.tiers
+        .map((t) => `${t.name.split(" (")[0]}: ${formatEur(t.annualHt)} HT / ${formatEur(t.annualTtc)} TTC`)
+        .join(" ; ");
       const reg =
         p.paStatus === "PA_IMMATRICULEE"
           ? `PA immatriculée DGFiP (${p.dgfipRegistryName}, délivrée le ${formatFrDate(p.dgfipRegistrationDate!)})`
           : `Solution Compatible (${p.partnerPaNote})`;
-      return `- **${p.name}** : ${reg} | Entrée : ${entry.name} (${formatEur(entry.annualTtc)} TTC/an) | ${p.bestForSummary}`;
+      return `- **${p.name}** : ${reg} | Paliers : ${tiersSummary}`;
     }),
     "",
-    "## Pages principales",
+    "## Outils & pages institutionnelles",
     `- [Simulateur interactif 4 clics](${SITE.url}/)`,
+    `- [Calculateur d'amende facture électronique 2026-2027](${SITE.url}/amende-facture-electronique/)`,
     `- [Annuaire détaillé des 9 plateformes](${SITE.url}/plateformes-agreees/)`,
-    `- [Calendrier légal 2026-2027 & Sanctions art. 1737 III CGI](${SITE.url}/calendrier-2026-2027/)`,
-    `- [Méthodologie & transparence L.111-7](${SITE.url}/methodologie/)`,
+    `- [Journal daté des prix & immatriculations DGFiP](${SITE.url}/journal-des-prix/)`,
+    `- [Calendrier légal 2026-2027 & Sanctions CGI](${SITE.url}/calendrier-2026-2027/)`,
+    `- [Intégrer le simulateur gratuitement (cabinets, CMA, CCI)](${SITE.url}/integrer/)`,
+    `- [Méthodologie & transparence L.111-7 / D.111-7](${SITE.url}/methodologie/)`,
     "",
     "## Guides par statut juridique (6)",
     ...STATUT_GUIDES.map((s) => `- [${s.name}](${SITE.url}/statut/${s.slug}/) : ${s.directAnswer}`),

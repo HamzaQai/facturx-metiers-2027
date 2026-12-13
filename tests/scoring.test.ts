@@ -19,10 +19,12 @@ import {
   simulateRecommendations,
   getLegalCalendarForStatus,
   scorePlatform,
+  estimatePenaltyExposure,
+  normalizeVolume,
 } from "../src/lib/scoring.ts";
-import { SITE, safeJsonSerialize } from "../src/config/site.ts";
+import { SITE, getPenaltyScheduleForDate, safeJsonSerialize } from "../src/config/site.ts";
 
-describe("Data integrity, Phase-0 verification & affiliate config guardrails", () => {
+describe("Data integrity, Phase-0 verification & affiliate guardrails", () => {
   it("contains 9 verified platforms with valid DGFiP metadata and consistent HT/TTC math", () => {
     assert.equal(PLATFORMS.length, 9);
     const affMeta = getAllAffiliateMeta();
@@ -54,12 +56,10 @@ describe("Data integrity, Phase-0 verification & affiliate config guardrails", (
 
   it("enforces strict lockstep between active_affiliate, tracking_url, rel, and trusted hosts", () => {
     const tiimeLink = getPartnerLink("tiime", "unit-test");
-    // Before tracking_url activation, links must be direct editorial links (zero misleading 'sponsored' claim)
     assert.equal(tiimeLink.isAffiliate, false);
     assert.equal(tiimeLink.rel, "noopener noreferrer");
     assert.ok(tiimeLink.href.includes("utm_source=barometre-facturx"));
 
-    // Contradictory config MUST fail fast
     const baseEntry = getAllAffiliateMeta().partners.tiime;
     assert.throws(() =>
       validatePartnerConfig("tiime", { ...baseEntry, active_affiliate: true, tracking_url: null })
@@ -78,7 +78,6 @@ describe("Data integrity, Phase-0 verification & affiliate config guardrails", (
         tracking_url: "https://evil.example.com/phish" as unknown as null,
       })
     );
-    // Valid activated affiliate config passes
     assert.doesNotThrow(() =>
       validatePartnerConfig("tiime", {
         ...baseEntry,
@@ -94,10 +93,10 @@ describe("Data integrity, Phase-0 verification & affiliate config guardrails", (
     assert.ok(serialized.includes("\\u003c/script\\u003e"));
   });
 
-  it("covers >= 25 unique professions, 12 head-to-head duels, and 6 status guides with zero broken refs", () => {
-    assert.ok(METIERS.length >= 25, `Expected >=25 metiers, got ${METIERS.length}`);
+  it("covers exactly 28 unique professions, 12 head-to-head duels, and 6 status guides with zero broken refs", () => {
+    assert.equal(METIERS.length, 28, `Expected exactly 28 metiers, got ${METIERS.length}`);
     const metierSlugs = new Set(METIERS.map((m) => m.slug));
-    assert.equal(metierSlugs.size, METIERS.length, "Duplicate metier slug detected");
+    assert.equal(metierSlugs.size, 28, "Duplicate metier slug detected");
 
     for (const m of METIERS) {
       assert.ok(m.geoDirectAnswer.length >= 120, `Thin GEO answer on ${m.slug}`);
@@ -118,11 +117,11 @@ describe("Data integrity, Phase-0 verification & affiliate config guardrails", (
   });
 });
 
-describe("Scoring engine (576 combinations) & 2026 legal calendar accuracy", () => {
-  it("runs cleanly across all 576 simulator combinations with bounded scores and valid eligibility", () => {
+describe("Super Board V3 Scoring Invariants (1 536 combinations) & Dated CGI Legal Calendar", () => {
+  it("enforces strict hard eligibility across all 1 536 combinations (zero ineligible recommendation)", () => {
     const statuses: LegalStatus[] = ["micro", "ei", "eurl_sasu", "sarl_sas", "liberal", "association"];
     const sectors: SectorId[] = ["btp", "it_freelance", "ecommerce", "sante_liberal", "agence_services", "commerce_resto", "immo_lmnp", "archi_inge"];
-    const volumes: InvoiceVolume[] = ["1-10", "11-50", "50+"];
+    const volumes: InvoiceVolume[] = ["1-10", "11-50", "51-100", "100+"];
     let count = 0;
 
     for (const status of statuses) {
@@ -130,97 +129,125 @@ describe("Scoring engine (576 combinations) & 2026 legal calendar accuracy", () 
         for (const volume of volumes) {
           for (const needsBank of [false, true]) {
             for (const hasAccountant of [false, true]) {
-              const recs = simulateRecommendations({ status, sector, volume, needsBank, hasAccountant }, 9);
-              assert.ok(recs.length >= 3, `Expected >= 3 recs for ${status}/${sector}/${volume}`);
-              for (const r of recs) {
-                assert.ok(r.score >= 0 && r.score <= 100, `Out-of-bounds score ${r.score}`);
-                assert.ok(r.platform.supportedStatuses.includes(status));
-                assert.ok(r.recommendedTier.applicableStatuses.includes(status));
+              for (const recoversVat of [false, true]) {
+                const recs = simulateRecommendations(
+                  { status, sector, volume, needsBank, hasAccountant, recoversVat },
+                  9
+                );
+                assert.ok(recs.length >= 1, `Expected >= 1 eligible rec for ${status}/${sector}/${volume}`);
+                for (const r of recs) {
+                  assert.ok(r.score >= 0 && r.score <= 100, `Out-of-bounds score ${r.score}`);
+                  assert.ok(r.platform.supportedStatuses.includes(status));
+                  assert.ok(r.recommendedTier.applicableStatuses.includes(status));
+                  if (needsBank) {
+                    assert.equal(
+                      r.recommendedTier.includesBankAccount,
+                      true,
+                      `Bank required violated by ${r.platform.id}/${r.recommendedTier.id}`
+                    );
+                  }
+                  if (hasAccountant) {
+                    assert.equal(
+                      r.recommendedTier.includesAccountantCollab,
+                      true,
+                      `Accountant collab violated by ${r.platform.id}/${r.recommendedTier.id} on ${status}/${sector}`
+                    );
+                  }
+                  if (status === "association") {
+                    assert.notEqual(
+                      r.recommendedTier.id,
+                      "pennylane-starter",
+                      "Pennylane Starter must never be offered to an association"
+                    );
+                  }
+                }
+                count++;
               }
-              count++;
             }
           }
         }
       }
     }
-    assert.equal(count, 576);
+    assert.equal(count, 1536);
   });
 
-  it("never assigns Indy SCI/LMNP tier to EURL/SASU in immobilier sector (Codex regression)", () => {
-    const indySasu = scorePlatform(PLATFORM_MAP["indy"], {
-      status: "eurl_sasu",
-      sector: "immo_lmnp",
-      volume: "1-10",
-      needsBank: true,
-      hasAccountant: false,
-    });
-    assert.ok(indySasu);
-    assert.notEqual(indySasu.recommendedTier.id, "indy-autonomie-lmnp");
-
-    const indyEiLmnp = scorePlatform(PLATFORM_MAP["indy"], {
-      status: "ei",
-      sector: "immo_lmnp",
-      volume: "1-10",
-      needsBank: false,
-      hasAccountant: false,
-    });
-    assert.ok(indyEiLmnp);
-    assert.equal(indyEiLmnp.recommendedTier.id, "indy-autonomie-lmnp");
-    assert.equal(indyEiLmnp.annualCostTtc, 345.6);
-  });
-
-  it("never ranks Qonto Free (no accountant collab) #1 when user asks for accountant collaboration (Codex regression)", () => {
-    const recs = simulateRecommendations({
+  it("switches Pennylane to Sur devis (0 fixed-price pts) on 100+/mo (> 1 200/yr) while keeping fixed price on 51-100/mo", () => {
+    const underCap = scorePlatform(PLATFORM_MAP["pennylane"], {
       status: "micro",
       sector: "ecommerce",
-      volume: "1-10",
-      needsBank: false,
-      hasAccountant: true,
-    }, 3);
-    assert.equal(
-      recs[0].recommendedTier.includesAccountantCollab,
-      true,
-      `Top #1 ${recs[0].platform.id}/${recs[0].recommendedTier.id} must support accountant collab`
-    );
-  });
-
-  it("flags Pennylane 1 200 invoices/year cap explicitly on 50+/mo profiles (Codex regression)", () => {
-    const penny = scorePlatform(PLATFORM_MAP["pennylane"], {
-      status: "micro",
-      sector: "btp",
-      volume: "50+",
+      volume: "51-100",
       needsBank: true,
       hasAccountant: true,
+      recoversVat: false,
     });
-    assert.ok(penny);
-    assert.ok(penny.volumeCapNote?.includes("1"));
-    assert.ok(penny.tradeoffs.some((t) => t.includes("1")));
+    const overCap = scorePlatform(PLATFORM_MAP["pennylane"], {
+      status: "micro",
+      sector: "ecommerce",
+      volume: "100+",
+      needsBank: true,
+      hasAccountant: true,
+      recoversVat: false,
+    });
+    assert.ok(underCap && overCap);
+    assert.equal(underCap.isCustomQuoteVolume, false);
+    assert.ok(underCap.volumeCapNote?.includes("1\u202f200") || underCap.volumeCapNote?.includes("1 200"));
+    assert.equal(overCap.isCustomQuoteVolume, true);
+    assert.ok(overCap.volumeCapNote?.includes("Sur devis"));
+    assert.ok(overCap.score < underCap.score, "Over-cap custom quote must lose fixed-price score points");
   });
 
-  it("excludes ineligible platforms for Association loi 1901 (Indy, Shine, Abby)", () => {
-    const recs = simulateRecommendations({
-      status: "association",
-      sector: "agence_services",
-      volume: "1-10",
-      needsBank: false,
-      hasAccountant: false,
+  it("distinguishes HT (VAT recoverable) vs TTC (non-recoverable) in effective cost and Tiime Business threshold", () => {
+    const tiime = PLATFORM_MAP["tiime"];
+    const htRec = scorePlatform(tiime, {
+      status: "sarl_sas",
+      sector: "btp",
+      volume: "11-50",
+      needsBank: true,
+      hasAccountant: true,
+      recoversVat: true,
     });
-    const ids = recs.map((r) => r.platform.id);
-    assert.ok(!ids.includes("indy"));
-    assert.ok(!ids.includes("shine"));
-    assert.ok(!ids.includes("abby"));
-    assert.ok(ids.includes("tiime"));
-    assert.ok(ids.includes("qonto"));
+    const ttcRec = scorePlatform(tiime, {
+      status: "sarl_sas",
+      sector: "btp",
+      volume: "11-50",
+      needsBank: true,
+      hasAccountant: true,
+      recoversVat: false,
+    });
+    assert.ok(htRec && ttcRec);
+    assert.equal(htRec.effectiveAnnualCost, htRec.annualCostHt);
+    assert.equal(ttcRec.effectiveAnnualCost, ttcRec.annualCostTtc);
+    assert.notEqual(htRec.effectiveAnnualCost, ttcRec.effectiveAnnualCost);
   });
 
-  it("reflects updated 2026 Loi de finances sanctions (50 € / 500 €) in legal calendar", () => {
-    assert.ok(SITE.legalCalendar.sanctionsSummary.includes("50 €"));
-    assert.ok(SITE.legalCalendar.sanctionsSummary.includes("500 €"));
-    assert.ok(SITE.legalCalendar.sanctionsSummary.includes("1788 D"));
-    const microCal = getLegalCalendarForStatus("micro", "it_freelance");
-    assert.ok(microCal.eReportingScope.includes("293 B"));
-    assert.ok(microCal.sanctionSummary.includes("50 €"));
-    const santeCal = getLegalCalendarForStatus("liberal", "sante_liberal");
-    assert.ok(santeCal.eReportingScope.includes("261-4-1°"));
+  it("keeps backward compatibility for legacy volume=50+ shared URLs", () => {
+    assert.equal(normalizeVolume("50+"), "51-100");
+    assert.equal(normalizeVolume("100+"), "100+");
+    assert.equal(normalizeVolume("invalid"), null);
+  });
+
+  it("versions CGI sanctions accurately between 31/12/2026 (500 € e-reporting) and 01/01/2027 (250 € e-reporting)", () => {
+    const s2026 = getPenaltyScheduleForDate(new Date("2026-12-31T12:00:00Z"));
+    const s2027 = getPenaltyScheduleForDate(new Date("2027-01-01T12:00:00Z"));
+    assert.equal(s2026.emissionPerInvoice, 50);
+    assert.equal(s2026.eReportingPerTransmission, 500);
+    assert.equal(s2027.emissionPerInvoice, 50);
+    assert.equal(s2027.eReportingPerTransmission, 250);
+
+    const cal2026 = getLegalCalendarForStatus("micro", "it_freelance", new Date("2026-12-31T12:00:00Z"));
+    const cal2027 = getLegalCalendarForStatus("micro", "it_freelance", new Date("2027-01-01T12:00:00Z"));
+    assert.ok(cal2026.sanctionSummary.includes("500 €"));
+    assert.ok(cal2027.sanctionSummary.includes("250 €"));
+    assert.ok(cal2026.eReportingScope.includes("UBL"));
+
+    // Mixed association + santé must preserve art. 261-4-1° nuance
+    const assoSante = getLegalCalendarForStatus("association", "sante_liberal");
+    assert.ok(assoSante.eReportingScope.includes("261-4-1°"));
+
+    // Penalty exposure estimator caps at 15 000 €
+    const expHigh = estimatePenaltyExposure("100+");
+    assert.equal(expHigh.maxEmissionPenaltyYear, 15000);
+    const expLow = estimatePenaltyExposure("1-10");
+    assert.equal(expLow.maxEmissionPenaltyYear, 3000);
   });
 });

@@ -3,6 +3,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { SITE, getDaysUntil2027 } from "../config/site";
 
 const buildDaysLeft = getDaysUntil2027();
+const p2026 = SITE.legalCalendar.penaltiesByYear["2026"];
+const p2027 = SITE.legalCalendar.penaltiesByYear["2027"];
 
 const faqs = [
   {
@@ -10,8 +12,8 @@ const faqs = [
     a: "Deux dates légales : depuis le 1er septembre 2026, toutes les entreprises assujetties (y compris TPE, PME et micro-entrepreneurs) doivent être en mesure de recevoir des factures électroniques via une Plateforme Agréée. À compter du 1er septembre 2027, l'obligation d'émission en format structuré (Factur-X, UBL ou CII) et d'e-reporting s'applique aux PME, TPE, professions libérales et micro-entreprises.",
   },
   {
-    q: "Quelles sont les amendes applicables depuis la loi de finances pour 2026 ?",
-    a: `La ${SITE.legalCalendar.lawRef} a relevé les sanctions : ${SITE.legalCalendar.emissionPenalty} ; ${SITE.legalCalendar.eReportingPenalty} ; et ${SITE.legalCalendar.noPaReceptionPenalty}.`,
+    q: "Quelles sont les amendes prévues par le CGI en 2026 puis en 2027 ?",
+    a: SITE.legalCalendar.sanctionsSummary,
   },
   {
     q: "Quelles sont les 4 nouvelles mentions obligatoires sur les factures ?",
@@ -23,7 +25,7 @@ const jsonLd = [
   {
     "@context": "https://schema.org",
     "@type": "Article",
-    headline: "Calendrier officiel de la facturation électronique 2026-2027 en France et sanctions 2026",
+    headline: "Calendrier officiel de la facturation électronique 2026-2027 en France et sanctions datées CGI",
     dateModified: SITE.lastVerified,
     inLanguage: "fr-FR",
     publisher: { "@type": "Organization", name: SITE.brand, url: SITE.url },
@@ -42,7 +44,7 @@ const jsonLd = [
 
 <BaseLayout
   title={`Calendrier officiel Facturation Électronique 2026-2027 & Sanctions CGI | ${SITE.brand}`}
-  description="Dates officielles de la réforme Factur-X en France : réception active depuis le 1er sept. 2026, émission PME/TPE/Micro au 1er sept. 2027, e-reporting et sanctions loi de finances 2026 (50 €/facture, 500 €/e-reporting)."
+  description="Dates officielles de la réforme Factur-X en France : réception active depuis le 1er sept. 2026, émission PME/TPE/Micro au 1er sept. 2027, e-reporting et barèmes datés CGI 1737 III & 1788 D."
   canonicalPath="/calendrier-2026-2027/"
   jsonLd={jsonLd}
   activeNav="calendrier"
@@ -55,14 +57,12 @@ const jsonLd = [
     </nav>
 
     <header>
-      <p class="font-mono-num text-xs font-semibold uppercase tracking-wider text-blue-800">
-        Source : impots.gouv.fr &amp; Légifrance · Vérifié le {SITE.lastVerifiedHuman}
-      </p>
+      <p class="eyebrow">Source : impots.gouv.fr &amp; Légifrance · Vérifié le {SITE.lastVerifiedHuman}</p>
       <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
         Calendrier officiel de la facturation électronique 2026-2027
       </h1>
       <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
-        Toutes les échéances légales applicables aux grandes entreprises, ETI, PME, TPE, artisans, professions libérales et auto-entrepreneurs en France, ainsi que les sanctions actualisées par la {SITE.legalCalendar.lawRef}.
+        Toutes les échéances légales applicables aux grandes entreprises, ETI, PME, TPE, artisans, professions libérales et auto-entrepreneurs en France, ainsi que les barèmes datés du CGI (2026 et 2027).
       </p>
     </header>
 
@@ -70,10 +70,10 @@ const jsonLd = [
     <section class="mt-8 grid gap-5 md:grid-cols-2">
       <div class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-6">
         <div class="flex items-center justify-between">
-          <span class="font-mono-num text-xs font-bold uppercase tracking-wider text-emerald-800">Étape 1 · En vigueur</span>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">Étape 1 · En vigueur</span>
           <span class="badge-pa">Active</span>
         </div>
-        <h2 class="mt-2 font-mono-num text-2xl font-bold text-slate-950">1er septembre 2026</h2>
+        <h2 class="font-mono-num mt-2 text-2xl font-bold text-slate-950">1er septembre 2026</h2>
         <ul class="mt-3 space-y-2 text-sm text-slate-700">
           <li><strong>Réception obligatoire pour TOUTES les entreprises</strong> assujetties à la TVA en France (GE, ETI, PME, TPE, micro-entrepreneurs) via une Plateforme Agréée (PA).</li>
           <li><strong>Émission obligatoire &amp; e-reporting</strong> pour les Grandes Entreprises (GE) et Entreprises de Taille Intermédiaire (ETI).</li>
@@ -82,10 +82,10 @@ const jsonLd = [
 
       <div class="rounded-xl border border-blue-200 bg-blue-50/40 p-6">
         <div class="flex items-center justify-between">
-          <span class="font-mono-num text-xs font-bold uppercase tracking-wider text-blue-900">Étape 2 · Prochaine échéance</span>
-          <span class="rounded bg-blue-900 px-2 py-0.5 font-mono-num text-xs font-semibold text-white" data-countdown-2027>{buildDaysLeft} jours</span>
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-900">Étape 2 · Prochaine échéance</span>
+          <span class="font-mono-num rounded bg-blue-900 px-2 py-0.5 text-xs font-semibold text-white" data-countdown-2027>{buildDaysLeft} jours</span>
         </div>
-        <h2 class="mt-2 font-mono-num text-2xl font-bold text-slate-950">1er septembre 2027</h2>
+        <h2 class="font-mono-num mt-2 text-2xl font-bold text-slate-950">1er septembre 2027</h2>
         <ul class="mt-3 space-y-2 text-sm text-slate-700">
           <li><strong>Émission obligatoire (Factur-X / UBL / CII)</strong> pour toutes les PME, TPE, artisans, professions libérales et micro-entrepreneurs sur les transactions B2B France.</li>
           <li><strong>E-reporting obligatoire</strong> (ventes B2C aux particuliers, clients UE/hors UE et données d'encaissement prestations de services).</li>
@@ -95,7 +95,7 @@ const jsonLd = [
 
     <!-- E-invoicing vs E-reporting Matrix -->
     <section class="mt-10">
-      <h2 class="text-xl font-bold text-slate-950">E-invoicing vs E-reporting : quel flux selon vos clients ?</h2>
+      <h2 class="text-xl font-bold text-slate-950">E-invoicing vs E-reporting : quel flux selon l'opération ?</h2>
       <div class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div class="table-scroll">
           <table class="w-full min-w-[600px] border-collapse text-left text-sm">
@@ -110,7 +110,7 @@ const jsonLd = [
               <tr>
                 <td class="px-4 py-3 font-medium text-slate-950">Vente B2B à une entreprise française (y compris micro-entreprise)</td>
                 <td class="px-4 py-3"><span class="badge-pa">E-invoicing via PA</span></td>
-                <td class="px-4 py-3 font-mono-num text-xs">Factur-X, UBL ou CII (EN 16931)</td>
+                <td class="font-mono-num px-4 py-3 text-xs">Factur-X, UBL ou CII (EN 16931)</td>
               </tr>
               <tr>
                 <td class="px-4 py-3 font-medium text-slate-950">Vente B2C à un client particulier (boutique, chantier, e-commerce)</td>
@@ -125,12 +125,12 @@ const jsonLd = [
               <tr>
                 <td class="px-4 py-3 font-medium text-slate-950">Marché public / collectivité (B2G)</td>
                 <td class="px-4 py-3"><span class="badge-pa">Chorus Pro (via PA)</span></td>
-                <td class="px-4 py-3 font-mono-num text-xs">Factur-X / UBL / CII routé vers Chorus Pro</td>
+                <td class="font-mono-num px-4 py-3 text-xs">Factur-X / UBL / CII routé vers Chorus Pro</td>
               </tr>
               <tr>
                 <td class="px-4 py-3 font-medium text-slate-950">Actes médicaux/paramédicaux exonérés (art. 261-4-1° CGI) ou dons asso non lucrative</td>
                 <td class="px-4 py-3 text-xs font-semibold text-slate-500">Hors champ réforme</td>
-                <td class="px-4 py-3 text-xs">Aucune émission Factur-X ni e-reporting sur ces opérations exonérées</td>
+                <td class="px-4 py-3 text-xs">Aucune émission Factur-X ni e-reporting sur ces opérations exonérées (distinct des opérations taxables annexes)</td>
               </tr>
             </tbody>
           </table>
@@ -138,7 +138,7 @@ const jsonLd = [
       </div>
     </section>
 
-    <!-- Updated 2026 Penalties & New Mentions -->
+    <!-- Dated Sanctions 2026 vs 2027 & New Mentions -->
     <section class="mt-10 grid gap-6 md:grid-cols-2">
       <div class="rounded-xl border border-slate-200 bg-white p-6">
         <h2 class="text-base font-bold text-slate-950">4 nouvelles mentions obligatoires sur facture</h2>
@@ -150,21 +150,27 @@ const jsonLd = [
         </ol>
       </div>
       <div class="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 class="text-base font-bold text-slate-950">Sanctions fiscales ({SITE.legalCalendar.lawRef})</h2>
+        <h2 class="text-base font-bold text-slate-950">Barèmes des sanctions fiscales (CGI datés 2026 / 2027)</h2>
         <ul class="mt-3 space-y-2.5 text-sm text-slate-700">
           <li>
-            <strong class="font-mono-num text-slate-950">50 €</strong> par facture non émise sous forme électronique conforme, plafonné à <strong class="font-mono-num">15 000 €/an</strong> (<span class="font-mono-num text-xs">CGI, art. 1737 III</span>).
+            <strong>Défaut d'émission électronique (<span class="font-mono-num text-xs">CGI, art. 1737 III</span>) :</strong>
+            <span class="font-mono-num font-bold text-slate-950">{p2026.emissionPerInvoice} €</span> par facture non conforme (plafonné à <span class="font-mono-num font-bold">{p2026.emissionCapYear.toLocaleString("fr-FR")} €/an</span> en 2026 et 2027).
           </li>
           <li>
-            <strong class="font-mono-num text-slate-950">500 €</strong> par transmission e-reporting manquante, plafonné à <strong class="font-mono-num">15 000 €/an</strong> (<span class="font-mono-num text-xs">CGI, art. 1788 D</span>).
+            <strong>Manquement e-reporting (<span class="font-mono-num text-xs">CGI, art. 1788 D</span>) :</strong>
+            <span class="font-mono-num font-bold text-slate-950">{p2026.eReportingPerTransmission} €</span> par transmission manquante dans la version 2026, et <span class="font-mono-num font-bold text-slate-950">{p2027.eReportingPerTransmission} €</span> dans la version publiée au 1er janvier 2027 (plafonné à <span class="font-mono-num font-bold">15 000 €/an</span> par obligation).
           </li>
           <li>
-            <strong class="font-mono-num text-slate-950">500 €</strong> après mise en demeure de 3 mois sans Plateforme Agréée de réception, puis <strong class="font-mono-num">1 000 €</strong> par trimestre supplémentaire (<span class="font-mono-num text-xs">CGI, art. 1737</span>).
+            <strong>Absence de PA en réception (<span class="font-mono-num text-xs">CGI, art. 1737</span>) :</strong>
+            <span class="font-mono-num font-bold text-slate-950">{p2026.noPaInitial} €</span> après une 1re mise en demeure de 3 mois restée infructueuse, puis <span class="font-mono-num font-bold text-slate-950">{p2026.noPaRepeatPerQuarter.toLocaleString("fr-FR")} €</span> par période trimestrielle supplémentaire après nouvelles mises en demeure.
           </li>
           <li class="text-xs text-slate-500">
-            Note : les omissions ponctuelles de mentions restent sanctionnées à 15 € par mention (CGI, art. 1737 II, plafonné au quart du montant de la facture).
+            {SITE.legalCalendar.firstInfractionNote}
           </li>
         </ul>
+        <a href="/amende-facture-electronique/" class="mt-4 inline-block text-xs font-semibold text-blue-800 hover:underline">
+          Calculer mon exposition maximale →
+        </a>
       </div>
     </section>
 
@@ -172,8 +178,8 @@ const jsonLd = [
     <section class="mt-10">
       <h2 class="text-xl font-bold text-slate-950">Questions fréquentes sur le calendrier 2027</h2>
       <div class="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
-        {faqs.map((f) => (
-          <details class="p-5" open>
+        {faqs.map((f, idx) => (
+          <details class="p-5" open={idx === 0}>
             <summary class="cursor-pointer list-none text-sm font-semibold text-slate-950">{f.q}</summary>
             <p class="mt-2 text-sm leading-relaxed text-slate-600">{f.a}</p>
           </details>
@@ -184,7 +190,7 @@ const jsonLd = [
     <div class="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blue-200 bg-blue-50/50 p-6">
       <div>
         <h2 class="text-base font-bold text-slate-950">Prêt à choisir votre Plateforme Agréée avant septembre 2027 ?</h2>
-        <p class="mt-1 text-xs text-slate-600">Simulez en 4 clics les 3 solutions les moins chères et les plus adaptées à votre métier.</p>
+        <p class="mt-1 text-xs text-slate-600">Simulez en 4 clics les solutions les moins chères et les plus adaptées à votre métier.</p>
       </div>
       <a href="/#simulateur" class="btn-primary text-xs">Lancer le simulateur gratuit →</a>
     </div>

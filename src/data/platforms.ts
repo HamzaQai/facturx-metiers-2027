@@ -16,7 +16,7 @@ export type SectorId =
   | "immo_lmnp"
   | "archi_inge";
 
-export type InvoiceVolume = "1-10" | "11-50" | "50+";
+export type InvoiceVolume = "1-10" | "11-50" | "51-100" | "100+";
 
 export type PaStatusType = "PA_IMMATRICULEE" | "SOLUTION_COMPATIBLE";
 
@@ -563,7 +563,7 @@ export const PLATFORMS: Platform[] = [
     tiers: [
       {
         id: "pennylane-starter",
-        name: "Starter (1 utilisateur)",
+        name: "Starter (1 utilisateur · Indépendant)",
         monthlyHtAnnualBilling: 7,
         annualHt: 84,
         annualTtc: 100.80,
@@ -573,13 +573,13 @@ export const PLATFORMS: Platform[] = [
         includesTaxFilings: false,
         supportsMultiUser: false,
         supportsHighVolume: true,
-        applicableStatuses: ["micro", "ei", "eurl_sasu", "liberal", "association"],
+        applicableStatuses: ["micro", "ei", "eurl_sasu", "liberal"],
         maxInvoicesYear: 1200,
-        highlight: "Activation Compte Pro Pennylane requise : PA conforme, jusqu'à 1 200 factures/an, cartes, lien e-virement et accès comptable.",
+        highlight: "Réservé aux indépendants travaillant seuls (ouverture Compte Pro Pennylane requise, sinon bascule vers Basique à 14 € HT/mois) : PA conforme, jusqu'à 1 200 factures/an, cartes et accès comptable.",
       },
       {
         id: "pennylane-basique",
-        name: "Basique",
+        name: "Basique (1 utilisateur)",
         monthlyHtAnnualBilling: 14,
         annualHt: 168,
         annualTtc: 201.60,
@@ -591,11 +591,11 @@ export const PLATFORMS: Platform[] = [
         supportsHighVolume: true,
         applicableStatuses: ["micro", "ei", "eurl_sasu", "sarl_sas", "liberal", "association"],
         maxInvoicesYear: 1200,
-        highlight: "Ajoute bons de livraison, bons de commande, OCR factures fournisseurs et conversion PDF/Excel en Factur-X.",
+        highlight: "1 accès Gestion inclus (jusqu'à 1 200 factures/an) : bons de livraison, bons de commande, OCR factures fournisseurs et conversion Factur-X.",
       },
       {
         id: "pennylane-essentiel",
-        name: "Essentiel",
+        name: "Essentiel (1 utilisateur)",
         monthlyHtAnnualBilling: 24,
         annualHt: 288,
         annualTtc: 345.60,
@@ -603,15 +603,15 @@ export const PLATFORMS: Platform[] = [
         includesAccountantCollab: true,
         includesAutoReminders: true,
         includesTaxFilings: false,
-        supportsMultiUser: true,
+        supportsMultiUser: false,
         supportsHighVolume: true,
         applicableStatuses: ["ei", "eurl_sasu", "sarl_sas", "liberal", "association"],
         maxInvoicesYear: 1200,
-        highlight: "Relances automatisées, e-signature devis, factures récurrentes, notes de frais/IK, analytique, prévisionnel trésorerie et API.",
+        highlight: "1 accès Gestion inclus (accès supplémentaires facturés en sus, jusqu'à 1 200 factures/an) : relances auto, e-signature, récurrence, notes de frais/IK, analytique et API.",
       },
       {
         id: "pennylane-premium",
-        name: "Premium + Module comptable",
+        name: "Premium + Module comptable (1 user)",
         monthlyHtAnnualBilling: 79,
         annualHt: 948,
         annualTtc: 1137.60,
@@ -623,7 +623,7 @@ export const PLATFORMS: Platform[] = [
         supportsHighVolume: true,
         applicableStatuses: ["eurl_sasu", "sarl_sas", "association"],
         maxInvoicesYear: 1200,
-        highlight: "Circuits de validation, déclarations EDI (TVA, liasse fiscale), clôtures et comptes annuels en interne ou co-gestion.",
+        highlight: "Circuits de validation, déclarations EDI (TVA, liasse fiscale), clôtures et comptes annuels (jusqu'à 1 200 factures/an incluses ; accès additionnels sur grille PME).",
       },
     ],
     strengths: [

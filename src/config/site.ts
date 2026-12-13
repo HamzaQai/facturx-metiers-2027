@@ -12,14 +12,43 @@ export const SITE = {
     receptionAndLargeEmitDate: "2026-09-01",
     pmeTpeMicroEmitDate: "2027-09-01",
     lawRef: "Loi de finances pour 2026 (loi n° 2026-103 du 19 février 2026)",
-    emissionPenalty: "50 € par facture non émise sous forme électronique conforme, plafonné à 15 000 € par année civile (CGI, art. 1737 III)",
-    eReportingPenalty: "500 € par transmission e-reporting manquante, plafonné à 15 000 € par année civile (CGI, art. 1788 D)",
-    noPaReceptionPenalty: "500 € après mise en demeure de 3 mois restée infructueuse pour absence de Plateforme Agréée en réception, puis 1 000 € par trimestre supplémentaire (CGI, art. 1737)",
+    penaltiesByYear: {
+      "2026": {
+        emissionPerInvoice: 50,
+        emissionCapYear: 15000,
+        emissionRef: "CGI, art. 1737 III (version en vigueur en 2026)",
+        eReportingPerTransmission: 500,
+        eReportingCapYear: 15000,
+        eReportingRef: "CGI, art. 1788 D (version en vigueur en 2026)",
+        noPaInitial: 500,
+        noPaRepeatPerQuarter: 1000,
+        noPaRef: "CGI, art. 1737 (après mise en demeure de 3 mois restée infructueuse, puis nouvelle mise en demeure par période trimestrielle)",
+      },
+      "2027": {
+        emissionPerInvoice: 50,
+        emissionCapYear: 15000,
+        emissionRef: "CGI, art. 1737 III (version publiée au 01/01/2027)",
+        eReportingPerTransmission: 250,
+        eReportingCapYear: 15000,
+        eReportingRef: "CGI, art. 1788 D (version publiée au 01/01/2027)",
+        noPaInitial: 500,
+        noPaRepeatPerQuarter: 1000,
+        noPaRef: "CGI, art. 1737 (après mise en demeure de 3 mois restée infructueuse, puis nouvelle mise en demeure par période trimestrielle)",
+      },
+    },
+    firstInfractionNote:
+      "Droit à l'erreur : les amendes ne s'appliquent pas en cas de première infraction commise au cours de l'année civile en cours et des trois années précédentes si régularisée spontanément ou dans les 30 jours suivant une première demande de l'administration.",
     sanctionsSummary:
-      "Sanctions fiscales (loi de finances 2026) : 50 € par facture non conforme (CGI, art. 1737 III) et 500 € par transmission e-reporting manquante (CGI, art. 1788 D), chacun plafonné à 15 000 €/an, plus 500 € (+ 1 000 €/trimestre) pour absence de PA en réception après mise en demeure.",
+      "Sanctions maximales théoriques : 50 €/facture non conforme (CGI, art. 1737 III, plafonné à 15 000 €/an), e-reporting manquant (CGI, art. 1788 D : 500 €/transmission en 2026, 250 € selon la version publiée pour 2027, plafonné à 15 000 €/an), et 500 € après mise en demeure de 3 mois sans PA de réception (+ 1 000 € par trimestre après nouvelles mises en demeure).",
   },
   vatRate: 0.20,
 } as const;
+
+export function getPenaltyScheduleForDate(date: Date = new Date()) {
+  return date.getFullYear() >= 2027
+    ? SITE.legalCalendar.penaltiesByYear["2027"]
+    : SITE.legalCalendar.penaltiesByYear["2026"];
+}
 
 export function getDaysUntil2027(now: Date = new Date()): number {
   const target = new Date("2027-09-01T00:00:00+02:00").getTime();

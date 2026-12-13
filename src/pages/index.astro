@@ -7,9 +7,7 @@ import { COMPARATIFS } from "../data/comparatifs";
 import { STATUT_GUIDES } from "../data/statuts";
 import { formatEur, formatFrDate } from "../lib/scoring";
 import { getPartnerLink } from "../lib/affiliates";
-import { SITE, getDaysUntil2027 } from "../config/site";
-
-const buildDaysLeft = getDaysUntil2027();
+import { SITE } from "../config/site";
 
 const metiersByCategory = METIERS.reduce<Record<string, typeof METIERS>>((acc, m) => {
   if (!acc[m.category]) acc[m.category] = [];
@@ -24,15 +22,15 @@ const homeFaqs = [
   },
   {
     q: "Suis-je concerné par la facture électronique 2027 si je suis auto-entrepreneur sans TVA ?",
-    a: "Oui. Les micro-entrepreneurs en franchise en base de TVA (art. 293 B du CGI) sont fiscalement assujettis à la TVA : l'obligation de réception via une PA est en vigueur depuis le 1er septembre 2026 et l'obligation d'émission Factur-X (B2B France) + e-reporting (B2C / étranger) démarre le 1er septembre 2027.",
+    a: "Oui. Les micro-entrepreneurs en franchise en base de TVA (art. 293 B du CGI) sont fiscalement assujettis à la TVA : l'obligation de réception via une PA est en vigueur depuis le 1er septembre 2026 et l'obligation d'émission structurée (Factur-X, UBL ou CII) + e-reporting (B2C / étranger) démarre le 1er septembre 2027.",
   },
   {
     q: "Existe-t-il des Plateformes Agréées DGFiP vraiment gratuites à 0 €/an ?",
-    a: "Oui. Vérifié le 13 décembre 2026 sur les grilles officielles : Tiime Free, Indy Essentiel (avec compte pro inclus), Abby Basique, Qonto Facturation et Shine Free proposent tous un accès Plateforme Agréée immatriculée à 0 € TTC/an, avec des périmètres d'options différents.",
+    a: "Oui. Vérifié le 13 décembre 2026 sur les grilles officielles : cinq PA immatriculées DGFiP (Tiime Free, Indy Essentiel avec compte pro inclus, Abby Basique, Qonto Facturation et Shine Free) proposent une formule à 0 € TTC/an, avec des périmètres d'options différents.",
   },
   {
-    q: "Quelles sont les sanctions prévues par la loi de finances 2026 en cas de non-conformité ?",
-    a: "Depuis la loi de finances pour 2026 (loi n° 2026-103), les amendes sont de 50 € par facture non émise sous forme électronique conforme (CGI, art. 1737 III) et 500 € par transmission e-reporting manquante (CGI, art. 1788 D), chacun plafonné à 15 000 € par année civile, plus 500 € (puis 1 000 €/trimestre) après mise en demeure pour absence de PA en réception.",
+    q: "Quelles sont les sanctions fiscales prévues par le CGI en 2026-2027 ?",
+    a: SITE.legalCalendar.sanctionsSummary,
   },
 ];
 
@@ -65,49 +63,32 @@ const jsonLd = [
 
 <BaseLayout
   title={`Simulateur Plateforme Agréée (PA) Factur-X 2027 par Métier | ${SITE.brand}`}
-  description="Trouvez en 4 clics la Plateforme Agréée DGFiP (ex-PDP) la plus adaptée à votre métier et statut pour la réforme 2026-2027. Tarifs TTC vérifiés, 0 € à PME, sans inscription."
+  description="Trouvez en 4 clics la Plateforme Agréée DGFiP (ex-PDP) la plus adaptée à votre métier et statut pour la réforme 2026-2027. Tarifs HT et TTC vérifiés, 0 € à PME, sans inscription."
   canonicalPath="/"
   jsonLd={jsonLd}
   activeNav="home"
 >
-  <!-- Compact Architectural Hero + Above-the-Fold 4-Click Simulator -->
+  <!-- Focused Hero + Above-the-Fold 4-Click Simulator (zero redundant stat cards) -->
   <section class="mx-auto max-w-7xl px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8">
-    <div class="mb-5 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-      <div class="max-w-3xl">
-        <div class="inline-flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
-          <span class="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono-num font-semibold text-blue-900">
-            Réforme Factur-X · EN 16931
-          </span>
-          <span>9 solutions auditées · 7 PA immatriculées DGFiP + 2 Solutions Compatibles</span>
-        </div>
-        <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-          Quelle Plateforme Agréée Factur-X choisir pour votre métier en 2027 ?
-        </h1>
-        <p class="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
-          Comparez en 4 clics le <strong>coût réel annuel TTC</strong>, le statut d'immatriculation DGFiP et l'adéquation à votre activité — calcul local dans votre navigateur, sans email ni compte.
-        </p>
-        <p class="mt-2 text-xs text-slate-500">
-          Sources :
-          <a href={SITE.dgfipOfficialListUrl} target="_blank" rel="noopener noreferrer" class="font-medium text-slate-700 underline hover:text-blue-800">registre PA DGFiP (impots.gouv.fr)</a>
-          · 9 grilles éditeurs vérifiées le {SITE.lastVerifiedHuman} ·
-          <a href="/methodologie" class="font-medium text-blue-800 underline hover:text-blue-950">Comment nous sommes financés →</a>
-        </p>
+    <div class="mb-5 max-w-4xl">
+      <div class="inline-flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
+        <span class="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-semibold text-blue-900">
+          Réforme Factur-X · <span class="font-mono-num">EN 16931</span>
+        </span>
+        <span>9 solutions auditées · 7 PA immatriculées DGFiP + 2 Solutions Compatibles</span>
       </div>
-
-      <div class="grid shrink-0 grid-cols-3 gap-2 text-left sm:gap-3">
-        <div class="rounded-lg border border-slate-200 bg-white px-3 py-2">
-          <div class="font-mono-num text-sm font-bold text-emerald-700">En vigueur</div>
-          <div class="text-[11px] text-slate-500">Réception (sept. 2026)</div>
-        </div>
-        <div class="rounded-lg border border-slate-200 bg-white px-3 py-2">
-          <div class="font-mono-num text-sm font-bold text-slate-950" data-countdown-2027>{buildDaysLeft} jours</div>
-          <div class="text-[11px] text-slate-500">Émission 1er sept. 2027</div>
-        </div>
-        <div class="rounded-lg border border-slate-200 bg-white px-3 py-2">
-          <div class="font-mono-num text-sm font-bold text-blue-800">0 €</div>
-          <div class="text-[11px] text-slate-500">5 PA gratuites vérifiées</div>
-        </div>
-      </div>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+        Quelle Plateforme Agréée Factur-X choisir pour votre métier en 2027 ?
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
+        Comparez en 4 clics le <strong>coût réel annuel (HT ou TTC)</strong>, le statut d'immatriculation DGFiP et l'adéquation à votre activité — calcul local dans votre navigateur, sans email ni compte.
+      </p>
+      <p class="mt-2 text-xs text-slate-500">
+        Sources :
+        <a href={SITE.dgfipOfficialListUrl} target="_blank" rel="noopener noreferrer" class="font-medium text-slate-700 underline hover:text-blue-800">registre PA DGFiP (impots.gouv.fr)</a>
+        · <a href="/journal-des-prix/" class="font-medium text-slate-700 underline hover:text-blue-800">journal des prix ({SITE.lastVerifiedHuman})</a>
+        · <a href="/methodologie/" class="font-medium text-blue-800 underline hover:text-blue-950">Comment nous sommes financés →</a>
+      </p>
     </div>
 
     <Simulator placement="home-simulator" />
@@ -117,9 +98,7 @@ const jsonLd = [
   <section class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p class="font-mono-num text-xs font-semibold uppercase tracking-wider text-blue-800">
-          Données vérifiées au {SITE.lastVerifiedHuman}
-        </p>
+        <p class="eyebrow">Données vérifiées au {SITE.lastVerifiedHuman}</p>
         <h2 class="mt-1 text-2xl font-bold text-slate-950">
           Tableau comparatif des 9 solutions Factur-X (PA DGFiP &amp; Solutions Compatibles)
         </h2>
@@ -127,9 +106,14 @@ const jsonLd = [
           Statuts issus directement du fichier officiel <code class="font-mono-num text-xs">impots.gouv.fr</code> ; tarifs relevés sur les grilles publiques des éditeurs.
         </p>
       </div>
-      <a href="/plateformes-agreees" class="btn-secondary !min-h-[40px] text-xs">
-        Consulter les fiches détaillées →
-      </a>
+      <div class="flex flex-wrap gap-2">
+        <a href="/donnees/plateformes.json" class="btn-secondary !min-h-[40px] text-xs">
+          Données JSON (CC-BY)
+        </a>
+        <a href="/plateformes-agreees/" class="btn-secondary !min-h-[40px] text-xs">
+          Fiches détaillées →
+        </a>
+      </div>
     </div>
 
     <div class="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -139,11 +123,11 @@ const jsonLd = [
             <tr class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
               <th class="px-4 py-3.5">Solution</th>
               <th class="px-4 py-3.5">Statut DGFiP</th>
-              <th class="px-4 py-3.5">Tarif d'entrée (TTC/an)</th>
-              <th class="px-4 py-3.5">1er palier payant (HT/mois)</th>
+              <th class="px-4 py-3.5">Entrée (HT / TTC / an)</th>
+              <th class="px-4 py-3.5">1er palier payant</th>
               <th class="px-4 py-3.5">Compte pro</th>
               <th class="px-4 py-3.5">Idéal pour</th>
-              <th class="px-4 py-3.5 text-right">Tarifs</th>
+              <th class="px-4 py-3.5 text-right">Accès</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -155,8 +139,8 @@ const jsonLd = [
               const link = getPartnerLink(p.id, "home-matrix");
               const rowCta =
                 entryTier.annualTtc === 0
-                  ? "0 € · Ouvrir →"
-                  : `dès ${formatEur(entryTier.monthlyHtAnnualBilling)} HT/m →`;
+                  ? "Essayer gratuitement →"
+                  : `Voir dès ${formatEur(entryTier.monthlyHtAnnualBilling)} HT/m →`;
               return (
                 <tr class="hover:bg-slate-50/70">
                   <td class="px-4 py-3.5">
@@ -169,34 +153,38 @@ const jsonLd = [
                     {p.paStatus === "PA_IMMATRICULEE" ? (
                       <div>
                         <span class="badge-pa">PA DGFiP</span>
-                        <div class="mt-1 font-mono-num text-[11px] text-slate-500">
-                          Immat. {formatFrDate(p.dgfipRegistrationDate!)}
+                        <div class="font-mono-num mt-1 text-xs text-slate-500">
+                          {formatFrDate(p.dgfipRegistrationDate!)}
                         </div>
                       </div>
                     ) : (
                       <div>
                         <span class="badge-sc">Compatible</span>
-                        <div class="mt-1 text-[11px] text-slate-500">
+                        <div class="mt-1 text-xs text-slate-500">
                           {p.id === "freebe" ? "Via Super PDP" : "Via PA partenaires"}
                         </div>
                       </div>
                     )}
                   </td>
-                  <td class="px-4 py-3.5 font-mono-num font-semibold text-slate-950">
-                    {entryTier.annualTtc === 0 ? (
-                      <span class="text-emerald-700">0 € TTC/an</span>
-                    ) : (
-                      <span>{formatEur(entryTier.annualTtc)}</span>
-                    )}
-                    <div class="font-sans text-[11px] font-normal text-slate-500">{entryTier.name}</div>
+                  <td class="px-4 py-3.5">
+                    <div class="font-mono-num font-semibold text-slate-950">
+                      {entryTier.annualTtc === 0 ? (
+                        <span class="text-emerald-700">0 € / an</span>
+                      ) : (
+                        <span>{formatEur(entryTier.annualHt)} HT · {formatEur(entryTier.annualTtc)} TTC</span>
+                      )}
+                    </div>
+                    <div class="text-xs text-slate-500">{entryTier.name.split(" (")[0]}</div>
                   </td>
-                  <td class="px-4 py-3.5 font-mono-num text-slate-800">
+                  <td class="px-4 py-3.5">
                     {firstPaid ? (
                       <>
-                        {firstPaid.publishedTtc
-                          ? `${formatEur(firstPaid.annualTtc / 12)} TTC`
-                          : `${formatEur(firstPaid.monthlyHtAnnualBilling)} HT`}
-                        <div class="font-sans text-[11px] text-slate-500">{firstPaid.name}</div>
+                        <div class="font-mono-num text-slate-800">
+                          {firstPaid.publishedTtc
+                            ? `${formatEur(firstPaid.annualTtc / 12)} TTC/m`
+                            : `${formatEur(firstPaid.monthlyHtAnnualBilling)} HT/m`}
+                        </div>
+                        <div class="text-xs text-slate-500">{firstPaid.name.split(" (")[0]}</div>
                       </>
                     ) : (
                       "—"
@@ -209,13 +197,14 @@ const jsonLd = [
                       <span class="text-slate-500">Non (synchro banque)</span>
                     )}
                   </td>
-                  <td class="max-w-[240px] px-4 py-3.5 text-xs text-slate-600">{p.bestForSummary}</td>
+                  <td class="max-w-[230px] px-4 py-3.5 text-xs text-slate-600">{p.bestForSummary}</td>
                   <td class="px-4 py-3.5 text-right">
                     <a
                       href={link.href}
                       target="_blank"
                       rel={link.rel}
-                      class="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 font-mono-num text-xs font-semibold text-slate-900 hover:border-blue-800 hover:text-blue-800"
+                      data-out={`${p.id}:home-matrix`}
+                      class="inline-flex min-h-[38px] items-center whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:border-blue-800 hover:text-blue-800"
                     >
                       {rowCta}
                     </a>
@@ -233,9 +222,7 @@ const jsonLd = [
   <section id="metiers" class="scroll-mt-20 border-y border-slate-200 bg-white py-14">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div class="max-w-3xl">
-        <p class="font-mono-num text-xs font-semibold uppercase tracking-wider text-blue-800">
-          Guides spécialisés par activité (28 métiers)
-        </p>
+        <p class="eyebrow">Guides spécialisés par activité (28 métiers)</p>
         <h2 class="mt-1 text-2xl font-bold text-slate-950">
           Trouvez la Plateforme Agréée et les règles Factur-X de votre métier
         </h2>
@@ -252,7 +239,7 @@ const jsonLd = [
               {items.map((m) => (
                 <li>
                   <a
-                    href={`/metier/${m.slug}`}
+                    href={`/metier/${m.slug}/`}
                     class="group flex items-center justify-between rounded-lg border border-transparent bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-[0_1px_1px_rgba(15,23,42,0.03)] transition-colors hover:border-blue-300 hover:text-blue-800"
                   >
                     <span>{m.shortTitle}</span>
@@ -271,42 +258,35 @@ const jsonLd = [
   <section id="comparatifs" class="scroll-mt-20 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
     <div class="grid gap-12 lg:grid-cols-12">
       <div class="lg:col-span-5">
-        <p class="font-mono-num text-xs font-semibold uppercase tracking-wider text-blue-800">
-          Par forme juridique (6 guides)
-        </p>
+        <p class="eyebrow">Par forme juridique (6 guides)</p>
         <h2 class="mt-1 text-xl font-bold text-slate-950">Obligations par statut</h2>
         <div class="mt-4 space-y-2.5">
           {STATUT_GUIDES.map((s) => (
             <a
-              href={`/statut/${s.slug}`}
+              href={`/statut/${s.slug}/`}
               class="card-hairline flex items-center justify-between p-4 no-underline"
             >
               <div>
                 <div class="text-sm font-semibold text-slate-950">{s.name}</div>
                 <div class="mt-0.5 line-clamp-1 text-xs text-slate-500">{s.recommendedSetup}</div>
               </div>
-              <span class="ml-3 shrink-0 font-mono-num text-xs font-semibold text-blue-800">Guide →</span>
+              <span class="ml-3 shrink-0 text-xs font-semibold text-blue-800">Guide →</span>
             </a>
           ))}
         </div>
       </div>
 
       <div class="lg:col-span-7">
-        <p class="font-mono-num text-xs font-semibold uppercase tracking-wider text-blue-800">
-          Duels face-à-face (12 comparatifs vérifiés)
-        </p>
+        <p class="eyebrow">Duels face-à-face (12 comparatifs vérifiés)</p>
         <h2 class="mt-1 text-xl font-bold text-slate-950">Comparatifs directs entre plateformes</h2>
         <div class="mt-4 grid gap-3 sm:grid-cols-2">
           {COMPARATIFS.map((c) => (
             <a
-              href={`/comparatif/${c.slug}`}
-              class="card-hairline flex flex-col justify-between p-4 no-underline"
+              href={`/comparatif/${c.slug}/`}
+              class="card-hairline flex items-center justify-between gap-3 p-4 no-underline"
             >
-              <div class="text-sm font-semibold text-slate-950">{c.title.replace(" : ", " — ")}</div>
-              <div class="mt-2 flex items-center justify-between text-xs text-slate-500">
-                <span>Prix TTC &amp; verdict</span>
-                <span class="font-semibold text-blue-800">Comparer →</span>
-              </div>
+              <span class="text-sm font-semibold text-slate-950">{c.title.split(" :")[0]}</span>
+              <span class="shrink-0 text-xs font-semibold text-blue-800">Comparer →</span>
             </a>
           ))}
         </div>
@@ -314,15 +294,29 @@ const jsonLd = [
     </div>
   </section>
 
-  <!-- GEO-Optimized Institutional FAQ -->
+  <!-- Cabinets / CMA Distribution Strip -->
+  <section class="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
+    <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6">
+      <div class="max-w-2xl">
+        <p class="eyebrow">Cabinets d'expertise comptable, CMA &amp; CCI</p>
+        <h2 class="mt-1 text-lg font-bold text-slate-950">Intégrez ce simulateur neutre sur votre site en 1 ligne HTML</h2>
+        <p class="mt-1 text-sm text-slate-600">
+          Widget gratuit sans cookie, mis à jour automatiquement sur le registre DGFiP et pré-paramétrable par métier.
+        </p>
+      </div>
+      <a href="/integrer/" class="btn-secondary text-xs">Obtenir le code iframe →</a>
+    </div>
+  </section>
+
+  <!-- GEO-Optimized Institutional FAQ (only 1st item open by default for crisp mobile rhythm) -->
   <section class="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
     <h2 class="text-2xl font-bold text-slate-950">Questions fréquentes sur la réforme Factur-X 2026-2027</h2>
     <div class="mt-6 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
-      {homeFaqs.map((f) => (
-        <details class="group p-5" open>
+      {homeFaqs.map((f, idx) => (
+        <details class="group p-5" open={idx === 0}>
           <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-slate-950">
             <span>{f.q}</span>
-            <span class="font-mono-num text-slate-400 group-open:rotate-45 transition-transform">+</span>
+            <span class="font-mono-num text-slate-400 transition-transform group-open:rotate-45">+</span>
           </summary>
           <p class="mt-2.5 text-sm leading-relaxed text-slate-600">{f.a}</p>
         </details>

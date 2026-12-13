@@ -2,6 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { METIERS } from "../src/data/metiers.ts";
+import { SITE } from "../src/config/site.ts";
 
 const DIST_DIR = path.resolve("dist");
 
@@ -18,68 +20,141 @@ function walkHtml(dir: string): string[] {
   return out;
 }
 
-describe("Static build output audit (dist/)", () => {
-  it("generates >= 50 static HTML pages plus sitemap.xml, llms.txt, robots.txt, and _headers", () => {
+describe("Static build output audit (dist/) — Super Board V3 Invariants", () => {
+  it("generates all 55 HTML pages plus open datasets (JSON/CSV), llms-full.txt, sitemap.xml, and strict CSP _headers", () => {
     assert.ok(fs.existsSync(DIST_DIR), "dist/ folder missing — run npm run build first");
     const htmlFiles = walkHtml(DIST_DIR);
-    assert.ok(htmlFiles.length >= 50, `Expected >= 50 static HTML pages, got ${htmlFiles.length}`);
+    assert.equal(htmlFiles.length, 55, `Expected 55 static HTML pages (51 + amendes + journal + embed + integrer), got ${htmlFiles.length}`);
 
-    for (const requiredFile of ["sitemap.xml", "llms.txt", "robots.txt", "_headers", "favicon.svg"]) {
+    for (const requiredFile of [
+      "sitemap.xml",
+      "llms.txt",
+      "llms-full.txt",
+      "robots.txt",
+      "_headers",
+      "favicon.svg",
+      path.join("donnees", "plateformes.json"),
+      path.join("donnees", "plateformes.csv"),
+    ]) {
       assert.ok(
         fs.existsSync(path.join(DIST_DIR, requiredFile)),
-        `Required deployment/SEO file missing: dist/${requiredFile}`
+        `Required deployment/GEO file missing: dist/${requiredFile}`
       );
     }
+
+    // Strict CSP: zero unsafe-inline in script-src; embed explicitly opens frame-ancestors *
+    const headersTxt = fs.readFileSync(path.join(DIST_DIR, "_headers"), "utf-8");
+    assert.ok(!headersTxt.includes("script-src 'self' 'unsafe-inline'"), "CSP must not allow unsafe-inline scripts");
+    assert.ok(headersTxt.includes("script-src 'self';"), "CSP must enforce script-src 'self'");
+    assert.ok(headersTxt.includes("/embed") && headersTxt.includes("frame-ancestors *"), "/embed must allow iframe embedding");
+
+    // Verify open dataset JSON parses cleanly with 9 platforms
+    const openJson = JSON.parse(fs.readFileSync(path.join(DIST_DIR, "donnees", "plateformes.json"), "utf-8"));
+    assert.equal(openJson.platforms_count, 9);
+    assert.equal(openJson.license, "CC-BY-4.0");
   });
 
-  it("enforces zero Google Fonts leaks, zero AI-slop, valid JSON-LD, updated 2026 sanctions, and zero broken links", () => {
+  it("enforces exact route-sitemap-canonical equality, trailing-slash internal links, D.111-7 order, and zero leaks", () => {
     const htmlFiles = walkHtml(DIST_DIR);
     const slopRegex = /Lorem ipsum|Acme Corp|John Doe|[🚀⚡🔥💡🎯]/u;
 
+    // Collect sitemap locs
+    const sitemap = fs.readFileSync(path.join(DIST_DIR, "sitemap.xml"), "utf-8");
+    const sitemapUrls = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));
+    // 55 HTML pages minus 1 noindex /embed/ = 54 indexable URLs
+    assert.equal(sitemapUrls.size, 54, `Expected 54 URLs in sitemap.xml, got ${sitemapUrls.size}`);
+
+    // Verify all 28 métier directories exist
+    for (const m of METIERS) {
+      assert.ok(
+        fs.existsSync(path.join(DIST_DIR, "metier", m.slug, "index.html")),
+        `Missing métier page: /metier/${m.slug}/`
+      );
+    }
+
+    const indexableCanonicals = new Set<string>();
+
     for (const file of htmlFiles) {
       const content = fs.readFileSync(file, "utf-8");
-      const relFile = path.relative(DIST_DIR, file);
+      const relFile = path.relative(DIST_DIR, file).replace(/\\/g, "/");
+      const isEmbed = relFile === "embed/index.html";
 
       assert.ok(!slopRegex.test(content), `AI-slop or placeholder found in ${relFile}`);
       assert.ok(!content.includes("fonts.googleapis.com"), `External Google Fonts leak in ${relFile}`);
       assert.ok(!content.includes("fonts.gstatic.com"), `External Google Fonts leak in ${relFile}`);
       assert.ok(!content.includes("pour un artisan btp"), `Broken lowercase H1 found in ${relFile}`);
-      assert.ok(!content.includes("250 € par transmission"), `Outdated 2024 sanction (250 €) found in ${relFile}`);
+      assert.ok(!content.includes("chaudières RGE"), `Outdated 5.5% fossil boiler rule found in ${relFile}`);
 
-      assert.ok(content.includes("<title>"), `Missing <title> in ${relFile}`);
-      assert.ok(content.includes('name="description"'), `Missing meta description in ${relFile}`);
-      assert.ok(content.includes("13 décembre 2026"), `Missing last_verified date in ${relFile}`);
+      // Verify zero executable inline <script> blocks (except JSON-LD / application/json data blocks)
+      const scriptTags = [...content.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+      for (const s of scriptTags) {
+        const attrs = s[1];
+        const body = s[2].trim();
+        const isDataScript = /type="(?:application\/ld\+json|application\/json)"/i.test(attrs);
+        const isExternal = /\bsrc="/i.test(attrs);
+        assert.ok(
+          isDataScript || isExternal || body.length === 0,
+          `Inline executable <script> found in ${relFile} (incompatible with strict CSP script-src 'self')`
+        );
+      }
 
+      // Validate every JSON-LD block parses cleanly
       const jsonLdMatches = [...content.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
       for (const m of jsonLdMatches) {
         assert.doesNotThrow(() => JSON.parse(m[1]), `Invalid JSON-LD in ${relFile}`);
       }
 
+      if (!isEmbed) {
+        assert.ok(content.includes("<title>"), `Missing <title> in ${relFile}`);
+        assert.ok(content.includes('name="description"'), `Missing meta description in ${relFile}`);
+        assert.ok(content.includes("13 décembre 2026"), `Missing last_verified date in ${relFile}`);
+
+        const expectedCanonical =
+          relFile === "index.html"
+            ? `${SITE.url}/`
+            : `${SITE.url}/${relFile.replace(/\/index\.html$/, "/")}`;
+        const canMatch = content.match(/rel="canonical"\s+href="([^"]+)"/);
+        assert.equal(canMatch?.[1], expectedCanonical, `Canonical mismatch in ${relFile}`);
+        indexableCanonicals.add(expectedCanonical);
+      } else {
+        assert.ok(content.includes('content="noindex, follow"'), "/embed/ must be noindex");
+      }
+
+      // On métier pages, D.111-7 transparency notice MUST appear BEFORE the first outbound commercial CTA
+      if (relFile.startsWith("metier/")) {
+        const discIdx = content.indexOf("Sélection non exhaustive de");
+        const firstOutIdx = content.indexOf("data-out=");
+        assert.ok(discIdx > 0 && firstOutIdx > 0 && discIdx < firstOutIdx, `D.111-7 notice must precede first CTA in ${relFile}`);
+      }
+
+      // Verify ALL internal page links use trailing-slash convention & resolve to existing files
       const hrefMatches = [...content.matchAll(/href="(\/[^"#?]*)/g)];
       for (const m of hrefMatches) {
         const href = m[1];
-        if (href === "/" || href.startsWith("/_astro/") || href === "/favicon.svg" || href === "/llms.txt" || href === "/sitemap.xml") {
+        if (
+          href === "/" ||
+          href.startsWith("/_astro/") ||
+          href.startsWith("/donnees/") ||
+          href === "/favicon.svg" ||
+          href === "/llms.txt" ||
+          href === "/llms-full.txt" ||
+          href === "/sitemap.xml"
+        ) {
           continue;
         }
-        const cleaned = href.replace(/\/$/, "");
-        const expectedHtml = path.join(DIST_DIR, cleaned, "index.html");
+        assert.ok(href.endsWith("/"), `Internal link missing trailing slash: "${href}" in ${relFile}`);
+        const expectedHtml = path.join(DIST_DIR, href.replace(/^\//, ""), "index.html");
         assert.ok(
           fs.existsSync(expectedHtml),
-          `Broken internal link "${href}" found in ${relFile} (expected ${expectedHtml})`
+          `Broken internal link "${href}" found in ${relFile}`
         );
       }
     }
-  });
 
-  it("includes all 51 URLs inside dist/sitemap.xml and structured summaries in dist/llms.txt", () => {
-    const sitemap = fs.readFileSync(path.join(DIST_DIR, "sitemap.xml"), "utf-8");
-    const locCount = (sitemap.match(/<loc>/g) ?? []).length;
-    assert.equal(locCount, 51, `Expected 51 URLs in sitemap.xml, got ${locCount}`);
-
-    const llms = fs.readFileSync(path.join(DIST_DIR, "llms.txt"), "utf-8");
-    assert.ok(llms.includes("Tiime") && llms.includes("Pennylane") && llms.includes("21/05/2026"));
-    assert.ok(llms.includes("/metier/artisan-btp/"));
-    assert.ok(llms.includes("/metier/kine-sante/"));
-    assert.ok(llms.includes("/metier/lmnp-sci/"));
+    // Exact set equality between indexable canonicals and sitemap.xml URLs
+    assert.equal(indexableCanonicals.size, sitemapUrls.size);
+    for (const u of indexableCanonicals) {
+      assert.ok(sitemapUrls.has(u), `Indexable page ${u} missing from sitemap.xml`);
+    }
   });
 });

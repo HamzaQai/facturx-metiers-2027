@@ -71,7 +71,7 @@ export const METIERS_PART1: MetierProfile[] = [
     geoDirectAnswer: "Un plombier-chauffagiste cumule factures d'achats fréquentes chez les grossistes sanitaires (e-invoicing déjà actif depuis sept. 2026) et interventions rapides chez les particuliers (e-reporting dès sept. 2027). Tiime (0 € à 17,99 € HT/mois), Shine Start/Plus (9 € à 20 € HT/mois) et Henrri Pro (0 € avec TPE smartphone) s'imposent sur le terrain.",
     specificRules: [
       "Encaissement immédiat en fin d'intervention dépannage (lien CB ou TPE smartphone) relié à la facture.",
-      "Ventilation précise main-d'œuvre / pièces détachées avec taux TVA 5,5 % (pompes à chaleur / chaudières RGE), 10 % et 20 %.",
+      "Ventilation précise main-d'œuvre / pièces détachées selon l'équipement et l'ancienneté du logement (> 2 ans) : TVA 5,5 % (rénovation énergétique éligible ex. pompe à chaleur), 10 % (entretien/amélioration), et 20 % (notamment fourniture et pose de chaudières à énergies fossiles depuis le 1er mars 2025).",
       "Scan photo instantané des bons de comptoir Cedeo / Richardson / Brossette pour ne perdre aucun justificatif.",
     ],
     eReportingNuance: "Les dépannages et remplacements chez les particuliers relèvent de l'e-reporting B2C (dès sept. 2027) ; les contrats d'entretien pour syndics, bailleurs sociaux et entreprises relèvent de l'e-invoicing B2B obligatoire via PA.",
@@ -122,14 +122,14 @@ export const METIERS_PART1: MetierProfile[] = [
     defaultNeedsBank: false,
     defaultHasAccountant: false,
     metaDescription: "Plateforme Agréée Factur-X gratuite pour peintre en bâtiment et plaquiste : acomptes, TVA 10 %, devis sur mobile et comparatif vérifié 2027.",
-    geoDirectAnswer: "Un peintre ou plaquiste en micro-entreprise ou EI réalisant 5 à 15 chantiers par mois n'a pas besoin d'un ERP coûteux : une Plateforme Agréée gratuite ou à petit budget gérant devis, acomptes et multi-taux TVA suffit. Abby (0 € à 9 € HT/mois), Tiime Free (0 €) et Henrri Pro (0 €) offrent un démarrage sans frais.",
+    geoDirectAnswer: "Un peintre ou plaquiste en micro-entreprise (franchise de TVA) réalisant 5 à 15 chantiers par mois peut démarrer à 0 € sur Tiime Free (acomptes & multi-taux TVA inclus dès 0 €) ou Abby Basique (factures/devis simples en franchise ; passer sur Abby Plus dès l'assujettissement TVA/acomptes) ou Henrri Pro (0 €).",
     specificRules: [
-      "Conversion rapide des devis en facture d'acompte (achat peintures/enduits) puis facture finale.",
-      "Suivi des seuils de franchise en base de TVA (37 500 € prestations / 85 000 € mixte) pour les micro-entrepreneurs.",
+      "Conversion rapide des devis en facture d'acompte (achat peintures/enduits) puis facture finale — vérifiez bien que votre formule gratuite inclut les acomptes (inclus chez Tiime Free et Henrri Pro ; option payante chez Abby).",
+      "Suivi des seuils de franchise en base de TVA (37 500 € prestations / 85 000 € ventes de marchandises) et passage propre aux taux 10 % / 20 % dès dépassement.",
       "Application mobile simple pour éditer un devis directement après la visite de chantier.",
     ],
-    eReportingNuance: "Même en micro-entreprise non assujettie à la collecte de TVA, vous devez déclarer vos ventes particuliers en e-reporting et facturer en Factur-X vos clients pros (architectes, syndics, entreprises générales) au 1er sept. 2027.",
-    concreteExample: "Un peintre auto-entrepreneur qui conserve sa banque paie 0 € TTC/an avec Abby Basique ou Tiime Free, ou 129,60 € TTC/an avec Abby Start pour télédéclarer son URSSAF.",
+    eReportingNuance: "Même en micro-entreprise non assujettie à la collecte de TVA, vous devez déclarer vos ventes particuliers en e-reporting et facturer en format électronique structuré (Factur-X, UBL ou CII) vos clients pros (architectes, syndics, entreprises générales) au 1er sept. 2027.",
+    concreteExample: "Un peintre auto-entrepreneur en franchise de TVA paie 0 € TTC/an avec Tiime Free (acomptes et multi-taux inclus) ou Abby Basique (facturation simple sans TVA), ou 129,60 € TTC/an avec Abby Start pour télédéclarer son URSSAF.",
     relatedSlugs: ["artisan-btp", "menuisier-charpentier", "auto-entrepreneur"],
     faqs: [
       {
@@ -234,7 +234,7 @@ export const METIERS_PART1: MetierProfile[] = [
     defaultNeedsBank: false,
     defaultHasAccountant: false,
     metaDescription: "Plateforme Agréée Factur-X gratuite (0 €) pour auto-entrepreneur en 2027 : comparatif vérifié Tiime, Indy, Abby, Shine, Qonto et calendrier légal.",
-    geoDirectAnswer: "Tout auto-entrepreneur, même en franchise en base de TVA (art. 293 B CGI), doit recevoir ses factures via une Plateforme Agréée depuis le 1er sept. 2026 et émettre/déclarer en e-reporting au 1er sept. 2027. Quatre PA immatriculées DGFiP offrent une formule gratuite à 0 €/an : Indy Essentiel (avec compte pro inclus), Tiime Free, Abby Basique et Qonto Facturation.",
+    geoDirectAnswer: "Tout auto-entrepreneur, même en franchise en base de TVA (art. 293 B CGI), doit recevoir ses factures via une Plateforme Agréée depuis le 1er sept. 2026 et émettre/déclarer en e-reporting au 1er sept. 2027. Cinq PA immatriculées DGFiP offrent une formule gratuite à 0 €/an : Indy Essentiel (avec compte pro inclus), Tiime Free, Abby Basique, Qonto Facturation et Shine Free.",
     specificRules: [
       "Mention légale automatique « TVA non applicable, art. 293 B du CGI » et alertes en temps réel avant dépassement des seuils de TVA.",
       "Livre des recettes chronologique inaltérable et (pour les ventes de marchandises) registre des achats.",
@@ -295,7 +295,7 @@ export const METIERS_PART1: MetierProfile[] = [
       "Validation à plusieurs niveaux des factures fournisseurs (logiciels CAO/BIM, géomètres, laboratoires).",
     ],
     eReportingNuance: "L'essentiel du chiffre d'affaires d'un BET étant B2B France ou B2G (Chorus Pro), le passage à l'émission structurée via PA au 1er sept. 2027 touche quasi 100 % des factures de vente.",
-    concreteExample: "Un BET thermique en SAS (4 collaborateurs) adopte Pennylane Essentiel (345,60 € TTC/an base) pour l'analytique par affaire et la synchro expert-comptable, ou Axonaut s'il gère aussi son pipeline commercial.",
+    concreteExample: "Un BET thermique en SAS (1 accès Gestion principal) adopte Pennylane Essentiel (288 € HT / 345,60 € TTC/an pour 1 utilisateur, accès supplémentaires sur grille PME), Tiime Smart (215,88 € HT/an multi-utilisateurs) ou Axonaut (77,60 € HT/mois/utilisateur) s'il centralise CRM et projets.",
     relatedSlugs: ["architecte", "consultant-it", "agence-web-marketing"],
     faqs: [
       {
@@ -407,7 +407,7 @@ export const METIERS_PART1: MetierProfile[] = [
       "Confidentialité stricte des libellés de factures (respect du secret professionnel avocat-client dans le fichier XML EN 16931).",
     ],
     eReportingNuance: "Les honoraires facturés aux clients particuliers passent en e-reporting au 1er sept. 2027 ; les clients entreprises (conseil, contentieux B2B) passent 100 % en e-invoicing Factur-X via votre PA.",
-    concreteExample: "Un avocat collaborateur en EI BNC choisit Indy Autonomie (316,80 € TTC/an, 2035 + PA incluses) ; un cabinet d'avocats de 5 associés adopte Pennylane Essentiel (345,60 € TTC/an base) relié à son expert-comptable.",
+    concreteExample: "Un avocat collaborateur en EI BNC choisit Indy Autonomie (264 € HT / 316,80 € TTC/an, 2035 + PA incluses) ; un cabinet d'avocats utilise Pennylane Essentiel (288 € HT / 345,60 € TTC/an pour 1 accès Gestion principal, accès associés additionnels sur grille PME) ou Tiime Smart (215,88 € HT/an, multi-utilisateurs).",
     relatedSlugs: ["expert-comptable-daf", "consultant-it", "architecte"],
     faqs: [
       {

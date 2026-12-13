@@ -1,0 +1,109 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { PRICE_LOG } from "../data/priceLog";
+import { SITE } from "../config/site";
+import { formatFrDate } from "../lib/scoring";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  name: "Observatoire ouvert des tarifs et immatriculations DGFiP des Plateformes Agréées (PA) Factur-X France",
+  description:
+    "Jeu de données ouvert (CC-BY 4.0) recensant les grilles tarifaires HT/TTC vérifiées et les dates d'immatriculation DGFiP des 9 principales plateformes Factur-X en France.",
+  url: `${SITE.url}/journal-des-prix/`,
+  license: "https://creativecommons.org/licenses/by/4.0/",
+  dateModified: SITE.lastVerified,
+  creator: { "@type": "Organization", name: SITE.brand, url: SITE.url },
+  distribution: [
+    {
+      "@type": "DataDownload",
+      encodingFormat: "application/json",
+      contentUrl: `${SITE.url}/donnees/plateformes.json`,
+    },
+    {
+      "@type": "DataDownload",
+      encodingFormat: "text/csv",
+      contentUrl: `${SITE.url}/donnees/plateformes.csv`,
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title={`Journal des prix & immatriculations DGFiP (Données ouvertes CC-BY) | ${SITE.brand}`}
+  description="Historique daté et sourcé des tarifs HT/TTC et statuts d'immatriculation DGFiP des 9 principales Plateformes Agréées Factur-X. Téléchargement libre JSON et CSV (CC-BY 4.0)."
+  canonicalPath="/journal-des-prix/"
+  jsonLd={jsonLd}
+  activeNav="journal"
+>
+  <article class="mx-auto max-w-5xl px-4 pt-6 pb-16 sm:px-6 lg:px-8">
+    <nav aria-label="Fil d'Ariane" class="mb-4 flex items-center gap-1.5 text-xs text-slate-500">
+      <a href="/" class="hover:text-blue-800">Accueil</a>
+      <span>/</span>
+      <span class="font-medium text-slate-900">Journal des prix &amp; Données ouvertes</span>
+    </nav>
+
+    <header class="flex flex-wrap items-end justify-between gap-4">
+      <div class="max-w-3xl">
+        <p class="eyebrow">Observatoire public · Licence CC-BY 4.0</p>
+        <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+          Journal daté des prix &amp; immatriculations DGFiP
+        </h1>
+        <p class="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
+          Chaque relevé tarifaire et statut d'immatriculation sur <code class="font-mono-num text-xs">impots.gouv.fr</code> est horodaté et librement réutilisable par les cabinets comptables, journalistes et chercheurs.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="/donnees/plateformes.json" class="btn-secondary !min-h-[40px] font-mono-num text-xs">
+          Télécharger JSON →
+        </a>
+        <a href="/donnees/plateformes.csv" class="btn-secondary !min-h-[40px] font-mono-num text-xs">
+          Télécharger CSV →
+        </a>
+      </div>
+    </header>
+
+    <section class="mt-8 overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div class="table-scroll">
+        <table class="w-full min-w-[680px] border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+              <th class="px-4 py-3">Date</th>
+              <th class="px-4 py-3">Éditeur</th>
+              <th class="px-4 py-3">Paliers audités</th>
+              <th class="px-4 py-3">Relevé vérifié &amp; source</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-700">
+            {PRICE_LOG.map((entry) => (
+              <tr>
+                <td class="font-mono-num whitespace-nowrap px-4 py-3.5 text-xs font-semibold text-slate-900">
+                  {formatFrDate(entry.date)}
+                </td>
+                <td class="whitespace-nowrap px-4 py-3.5 font-semibold text-slate-950">{entry.platformName}</td>
+                <td class="px-4 py-3.5 text-xs font-medium text-slate-800">{entry.tierName}</td>
+                <td class="px-4 py-3.5 text-xs leading-relaxed text-slate-600">
+                  {entry.note}{" "}
+                  <a
+                    href={entry.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-medium text-blue-800 underline"
+                  >
+                    Source éditeur
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-6 text-xs leading-relaxed text-slate-600">
+      <p>
+        <strong>Réutilisation libre (CC-BY 4.0) :</strong> vous pouvez citer ces données ou intégrer notre jeu JSON/CSV en mentionnant la source <code class="font-mono-num">{SITE.brand} ({SITE.url}/journal-des-prix/)</code>. Index machine complet : <a href="/llms-full.txt" class="font-medium text-blue-800 underline">/llms-full.txt</a>.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

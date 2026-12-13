@@ -30,6 +30,8 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
+    scroll-padding-top: 84px;
+    scroll-padding-bottom: 88px;
     overflow-x: clip;
   }
 
@@ -46,9 +48,19 @@
   }
 }
 
+/* Reserved strictly for numbers, prices, dates, and regulatory codes */
 .font-mono-num {
   font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+/* Institutional sans-serif overline (Pennylane / Ramp clarity, never developer-mono) */
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent-primary);
 }
 
 .tabular-nums {
@@ -91,7 +103,7 @@
   text-decoration: none;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-primary:hover {
@@ -100,7 +112,9 @@
 
 .btn-primary:focus-visible,
 .btn-secondary:focus-visible,
-.seg-btn:focus-visible {
+.seg-btn:focus-visible,
+a:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
@@ -173,7 +187,6 @@
   border: 1px solid var(--verified-border);
 }
 
-/* Neutral authoritative slate for Solution Compatible (legally compliant via partner PA) */
 .badge-sc {
   display: inline-flex;
   align-items: center;

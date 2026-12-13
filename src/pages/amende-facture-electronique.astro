@@ -1,0 +1,177 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { SITE } from "../config/site";
+
+const faqs = [
+  {
+    q: "Les amendes s'appliquent-elles dès le premier jour de retard en 2026 ou 2027 ?",
+    a: SITE.legalCalendar.firstInfractionNote,
+  },
+  {
+    q: "Quelle est la différence entre le barème e-reporting 2026 (500 €) et la version 2027 (250 €) de l'article 1788 D ?",
+    a: "Sur Légifrance, l'article 1788 D du CGI prévoit 500 € par transmission manquante dans sa rédaction 2026 et 250 € dans sa version publiée à compter du 1er janvier 2027, chacun plafonné à 15 000 € par année civile. Notre calculateur affiche clairement les deux références datées.",
+  },
+  {
+    q: "Comment éviter 100 % de cette exposition à coût nul ?",
+    a: "En activant dès aujourd'hui l'une des cinq Plateformes Agréées immatriculées DGFiP qui proposent une formule à 0 €/an (Indy Essentiel, Tiime Free, Abby Basique, Qonto Facturation ou Shine Free).",
+  },
+];
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: "Calculateur d'exposition aux amendes facture électronique 2026-2027 (CGI 1737 III & 1788 D)",
+    url: `${SITE.url}/amende-facture-electronique/`,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "All",
+    inLanguage: "fr-FR",
+    dateModified: SITE.lastVerified,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={`Amende Facture Électronique 2026-2027 : calculateur d'exposition (CGI 1737 III & 1788 D) | ${SITE.brand}`}
+  description="Calculez en 10 secondes votre exposition maximale théorique aux sanctions fiscales Factur-X (50 €/facture, e-reporting art. 1788 D, absence PA réception 500 € + 1 000 €/trimestre) et comparez avec une PA à 0 €."
+  canonicalPath="/amende-facture-electronique/"
+  jsonLd={jsonLd}
+  activeNav="amendes"
+>
+  <article class="mx-auto max-w-5xl px-4 pt-6 pb-16 sm:px-6 lg:px-8">
+    <nav aria-label="Fil d'Ariane" class="mb-4 flex items-center gap-1.5 text-xs text-slate-500">
+      <a href="/" class="hover:text-blue-800">Accueil</a>
+      <span>/</span>
+      <span class="font-medium text-slate-900">Calculateur d'amendes 2026-2027</span>
+    </nav>
+
+    <header class="max-w-3xl">
+      <p class="eyebrow">CGI art. 1737 III &amp; art. 1788 D · Vérifié le {SITE.lastVerifiedHuman}</p>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+        Amende facture électronique 2026-2027 : estimez votre exposition maximale théorique
+      </h1>
+      <p class="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
+        Outil 100 % local (zéro donnée transmise) pour chiffrer les plafonds prévus par le Code général des impôts en cas d'absence de Plateforme Agréée, d'émission non conforme ou d'e-reporting manquant.
+      </p>
+    </header>
+
+    <section class="mt-8 grid gap-6 lg:grid-cols-12">
+      <!-- Calculator Controls -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-6">
+        <h2 class="text-base font-bold text-slate-950">Paramètres de votre activité</h2>
+
+        <div class="mt-5 space-y-5">
+          <div>
+            <div class="flex items-center justify-between text-sm">
+              <label for="pen-invoices" class="font-medium text-slate-800">Factures B2B France / mois</label>
+              <span id="pen-invoices-val" class="font-mono-num font-bold text-blue-900">20 / mois</span>
+            </div>
+            <input
+              id="pen-invoices"
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              value="20"
+              class="mt-2 w-full accent-blue-800"
+            />
+            <div class="mt-1 flex justify-between font-mono-num text-xs text-slate-500">
+              <span>0</span>
+              <span>25</span>
+              <span>50</span>
+              <span>100+</span>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-sm font-medium text-slate-800">Ventes B2C (particuliers) ou clients étrangers ?</p>
+            <div class="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="Fréquence e-reporting">
+              <button type="button" class="seg-btn justify-center" data-pen-er="0" aria-pressed="false">Aucun</button>
+              <button type="button" class="seg-btn justify-center" data-pen-er="12" aria-pressed="true">Mensuel (12/an)</button>
+              <button type="button" class="seg-btn justify-center" data-pen-er="36" aria-pressed="false">Décadaire (36/an)</button>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-sm font-medium text-slate-800">Barème article 1788 D (e-reporting)</p>
+            <div class="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Année du barème e-reporting">
+              <button type="button" class="seg-btn justify-center" data-pen-year="2026" aria-pressed="true">2026 (500 €/transm.)</button>
+              <button type="button" class="seg-btn justify-center" data-pen-year="2027" aria-pressed="false">2027 (250 €/transm.)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Box -->
+      <div class="flex flex-col justify-between rounded-2xl border border-blue-200 bg-blue-50/35 p-6 lg:col-span-6">
+        <div>
+          <p class="eyebrow">Exposition maximale théorique annuelle</p>
+          <div id="pen-total" class="font-mono-num mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+            18 500 € / an
+          </div>
+          <p class="mt-1 text-xs text-slate-600">
+            Ce montant représente un <strong>plafond théorique</strong> en cas de manquement répété après mise en demeure (hors droit à l'erreur sur 1re infraction).
+          </p>
+
+          <dl class="mt-5 space-y-2.5 border-t border-blue-200/70 pt-4 text-sm">
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-slate-700">Défaut émission B2B (<span class="font-mono-num text-xs">CGI 1737 III · 50 €</span>)</dt>
+              <dd id="pen-b2b" class="font-mono-num font-bold text-slate-950">12 000 €</dd>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-slate-700">E-reporting manquant (<span class="font-mono-num text-xs">CGI 1788 D</span>)</dt>
+              <dd id="pen-er" class="font-mono-num font-bold text-slate-950">6 000 €</dd>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-slate-700">Absence PA réception (<span class="font-mono-num text-xs">après mise en demeure</span>)</dt>
+              <dd class="font-mono-num font-bold text-slate-950">500 € (+ 1 000 €/trim.)</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="mt-6 border-t border-blue-200/70 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-slate-700">
+              Coût pour supprimer ce risque : <strong class="font-mono-num text-emerald-700">dès 0 € / an</strong> (5 PA DGFiP gratuites)
+            </div>
+            <a href="/#simulateur" class="btn-primary text-xs">
+              Trouver ma PA à 0 € en 4 clics →
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-10 rounded-xl border border-slate-200 bg-white p-6 text-sm leading-relaxed text-slate-700">
+      <h2 class="text-base font-bold text-slate-950">Rappel juridique &amp; droit à l'erreur</h2>
+      <p class="mt-2">{SITE.legalCalendar.firstInfractionNote}</p>
+      <p class="mt-2 text-xs text-slate-500">
+        Sources : <a href="/calendrier-2026-2027/" class="text-blue-800 underline">Calendrier légal 2026-2027</a> · CGI art. 1737 III &amp; art. 1788 D (Légifrance).
+      </p>
+    </section>
+
+    <section class="mt-10 max-w-4xl">
+      <h2 class="text-xl font-bold text-slate-950">Questions fréquentes sur les sanctions</h2>
+      <div class="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+        {faqs.map((f, idx) => (
+          <details class="p-5" open={idx === 0}>
+            <summary class="cursor-pointer list-none text-sm font-semibold text-slate-950">{f.q}</summary>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </article>
+
+  <script src="/js/penalty-calc.js" defer></script>
+</BaseLayout>

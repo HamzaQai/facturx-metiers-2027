@@ -1,0 +1,89 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { SECTOR_LABELS, STATUS_SHORT_LABELS } from "../lib/scoring";
+import { SITE } from "../config/site";
+
+const statusEntries = Object.entries(STATUS_SHORT_LABELS);
+const sectorEntries = Object.entries(SECTOR_LABELS);
+const defaultSnippet = `<iframe src="${SITE.url}/embed/?ref=mon-cabinet#statut=eurl_sasu&metier=btp" title="Simulateur Plateforme Agréée Factur-X 2027" width="100%" height="920" style="border:0;border-radius:12px;" loading="lazy"></iframe>`;
+---
+
+<BaseLayout
+  title={`Intégrer gratuitement le simulateur Factur-X 2027 (Cabinets, CMA, CCI) | ${SITE.brand}`}
+  description="Intégrez gratuitement notre simulateur neutre et sans cookie des Plateformes Agréées (PA) Factur-X sur le site de votre cabinet d'expertise comptable, CMA, CCI ou association pro."
+  canonicalPath="/integrer/"
+  activeNav="home"
+>
+  <article class="mx-auto max-w-4xl px-4 pt-6 pb-16 sm:px-6 lg:px-8">
+    <nav aria-label="Fil d'Ariane" class="mb-4 flex items-center gap-1.5 text-xs text-slate-500">
+      <a href="/" class="hover:text-blue-800">Accueil</a>
+      <span>/</span>
+      <span class="font-medium text-slate-900">Intégrer le simulateur</span>
+    </nav>
+
+    <header>
+      <p class="eyebrow">Widget gratuit · Zéro cookie · Zéro maintenance</p>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+        Intégrez le simulateur Factur-X 2027 sur le site de votre cabinet ou organisation
+      </h1>
+      <p class="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
+        Cabinets d'expertise comptable, CMA, CCI, fédérations professionnelles : offrez à vos clients et adhérents un simulateur neutre, actualisé chaque mois sur le registre officiel DGFiP, en 1 ligne HTML.
+      </p>
+    </header>
+
+    <section class="mt-8 rounded-2xl border border-slate-200 bg-white p-6">
+      <h2 class="text-base font-bold text-slate-950">Générer votre code d'intégration iframe</h2>
+
+      <div class="mt-4 grid gap-4 sm:grid-cols-3">
+        <div>
+          <label for="emb-ref" class="block text-xs font-semibold text-slate-700">Identifiant partenaire (optionnel)</label>
+          <input
+            id="emb-ref"
+            type="text"
+            value="mon-cabinet"
+            placeholder="ex. cabinet-dupont"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+          />
+        </div>
+        <div>
+          <label for="emb-status" class="block text-xs font-semibold text-slate-700">Statut pré-sélectionné</label>
+          <select id="emb-status" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
+            {statusEntries.map(([val, lbl]) => (
+              <option value={val} selected={val === "eurl_sasu"}>{lbl}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label for="emb-sector" class="block text-xs font-semibold text-slate-700">Métier pré-sélectionné</label>
+          <select id="emb-sector" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
+            {sectorEntries.map(([val, lbl]) => (
+              <option value={val} selected={val === "btp"}>{lbl}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-5">
+        <label for="emb-code" class="block text-xs font-semibold text-slate-700">Code HTML prêt à coller</label>
+        <textarea
+          id="emb-code"
+          rows="4"
+          readonly
+          class="font-mono-num mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900"
+        >{defaultSnippet}</textarea>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button type="button" id="emb-copy" class="btn-primary text-xs">
+          Copier le code HTML
+        </button>
+        <a href="/embed/" target="_blank" rel="noopener" class="btn-secondary text-xs">
+          Prévisualiser le widget →
+        </a>
+        <span id="emb-status-msg" role="status" aria-live="polite" class="text-xs font-medium text-emerald-700"></span>
+      </div>
+    </section>
+  </article>
+
+  <script src="/js/embed-gen.js" defer></script>
+</BaseLayout>

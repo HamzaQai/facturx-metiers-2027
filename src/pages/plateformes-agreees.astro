@@ -5,23 +5,36 @@ import { formatEur, formatFrDate } from "../lib/scoring";
 import { getPartnerLink } from "../lib/affiliates";
 import { SITE } from "../config/site";
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "ItemList",
-  name: "Annuaire vérifié des 9 principales solutions Factur-X (PA DGFiP & Solutions Compatibles)",
-  dateModified: SITE.lastVerified,
-  itemListElement: PLATFORMS.map((p, idx) => ({
-    "@type": "ListItem",
-    position: idx + 1,
-    name: `${p.name} — ${p.paStatusLabel}`,
-    url: p.officialPricingUrl,
-  })),
-};
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Annuaire vérifié des 9 principales solutions Factur-X (PA DGFiP & Solutions Compatibles)",
+    dateModified: SITE.lastVerified,
+    itemListElement: PLATFORMS.map((p, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: `${p.name} — ${p.paStatusLabel}`,
+      url: p.officialPricingUrl,
+    })),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    name: "Grilles tarifaires et immatriculations DGFiP des 9 principales solutions Factur-X",
+    license: "https://creativecommons.org/licenses/by/4.0/",
+    dateModified: SITE.lastVerified,
+    distribution: [
+      { "@type": "DataDownload", encodingFormat: "application/json", contentUrl: `${SITE.url}/donnees/plateformes.json` },
+      { "@type": "DataDownload", encodingFormat: "text/csv", contentUrl: `${SITE.url}/donnees/plateformes.csv` },
+    ],
+  },
+];
 ---
 
 <BaseLayout
   title={`Annuaire vérifié des Plateformes Agréées (PA) Factur-X 2027 | ${SITE.brand}`}
-  description="Fiches détaillées et tarifs TTC vérifiés le 13 décembre 2026 des 9 principales plateformes Factur-X en France : Tiime, Indy, Qonto, Shine, Pennylane, Abby, Axonaut, Freebe et Henrri."
+  description="Fiches détaillées et tarifs HT/TTC vérifiés le 13 décembre 2026 des 9 principales plateformes Factur-X en France : Tiime, Indy, Qonto, Shine, Pennylane, Abby, Axonaut, Freebe et Henrri."
   canonicalPath="/plateformes-agreees/"
   jsonLd={jsonLd}
   activeNav="plateformes"
@@ -33,16 +46,21 @@ const jsonLd = {
       <span class="font-medium text-slate-900">Annuaire des Plateformes Agréées</span>
     </nav>
 
-    <header class="max-w-4xl">
-      <p class="font-mono-num text-xs font-semibold uppercase tracking-wider text-blue-800">
-        Audit registre DGFiP impots.gouv.fr &amp; tarifs publics · {SITE.lastVerifiedHuman}
-      </p>
-      <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-        Les 9 solutions Factur-X analysées (7 PA DGFiP + 2 Solutions Compatibles)
-      </h1>
-      <p class="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
-        Chaque fiche distingue rigoureusement les <strong>Plateformes Agréées (PA)</strong> immatriculées en propre sur la liste officielle <a href={SITE.dgfipOfficialListUrl} target="_blank" rel="noopener noreferrer" class="font-medium text-blue-800 underline">impots.gouv.fr</a> des <strong>Solutions Compatibles (SC)</strong> raccordées à une PA partenaire, avec l'ensemble des paliers tarifaires HT et TTC vérifiés.
-      </p>
+    <header class="flex flex-wrap items-end justify-between gap-4">
+      <div class="max-w-3xl">
+        <p class="eyebrow">Audit registre DGFiP impots.gouv.fr &amp; tarifs publics · {SITE.lastVerifiedHuman}</p>
+        <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+          Les 9 solutions Factur-X analysées (7 PA DGFiP + 2 Solutions Compatibles)
+        </h1>
+        <p class="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
+          Chaque fiche distingue rigoureusement les <strong>Plateformes Agréées (PA)</strong> immatriculées en propre sur <a href={SITE.dgfipOfficialListUrl} target="_blank" rel="noopener noreferrer" class="font-medium text-blue-800 underline">impots.gouv.fr</a> des <strong>Solutions Compatibles (SC)</strong> raccordées à une PA partenaire, avec l'ensemble des 32 paliers tarifaires HT et TTC vérifiés.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="/journal-des-prix/" class="btn-secondary !min-h-[40px] text-xs">Journal des prix →</a>
+        <a href="/donnees/plateformes.json" class="btn-secondary !min-h-[40px] font-mono-num text-xs">JSON (CC-BY)</a>
+        <a href="/donnees/plateformes.csv" class="btn-secondary !min-h-[40px] font-mono-num text-xs">CSV</a>
+      </div>
     </header>
 
     <div class="mt-8 space-y-6">
@@ -66,30 +84,35 @@ const jsonLd = {
                       rel="noopener noreferrer"
                       class="badge-pa no-underline hover:underline"
                     >
-                      PA immatriculée DGFiP · {formatFrDate(p.dgfipRegistrationDate!)}
+                      PA immatriculée DGFiP · <span class="font-mono-num">{formatFrDate(p.dgfipRegistrationDate!)}</span>
                     </a>
                   ) : (
                     <span class="badge-sc">{p.paStatusLabel}</span>
                   )}
                 </div>
                 <p class="mt-1 text-sm text-slate-600">{p.tagline}</p>
-                <p class="mt-1 font-mono-num text-xs text-slate-500">
+                <p class="mt-1 text-xs text-slate-500">
                   {p.dgfipRegistryName
                     ? `Nom au registre DGFiP : ${p.dgfipRegistryName} · Vérifié le ${SITE.lastVerifiedHuman}`
                     : `${p.partnerPaNote} · Vérifié le ${SITE.lastVerifiedHuman}`}
                 </p>
               </div>
               <div class="flex flex-col items-start gap-1 sm:items-end">
-                <a href={link.href} target="_blank" rel={link.rel} class="btn-primary !min-h-[40px] text-xs">
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel={link.rel}
+                  data-out={`${p.id}:directory`}
+                  class="btn-primary !min-h-[40px] text-xs"
+                >
                   {ctaText}
                 </a>
-                <span class="text-[11px] text-slate-500">
+                <span class="text-xs text-slate-500">
                   {link.isAffiliate ? "Lien partenaire (rel=sponsored)" : "Lien direct éditeur"}
                 </span>
               </div>
             </div>
 
-            <!-- Verified Pricing Tiers -->
             <div class="mt-5">
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">
                 Paliers tarifaires vérifiés (facturation annuelle par défaut)
@@ -98,22 +121,20 @@ const jsonLd = {
                 {p.tiers.map((t) => (
                   <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
                     <div class="text-xs font-bold text-slate-950">{t.name}</div>
-                    <div class="mt-1 font-mono-num text-base font-bold text-slate-950">
+                    <div class="font-mono-num mt-1 text-base font-bold text-slate-950">
                       {t.annualTtc === 0 ? (
-                        <span class="text-emerald-700">0 € TTC/an</span>
+                        <span class="text-emerald-700">0 € / an</span>
                       ) : (
-                        <span>{formatEur(t.annualTtc)} <span class="text-[11px] font-normal text-slate-500">TTC/an</span></span>
+                        <span>{formatEur(t.annualHt)} <span class="font-sans text-xs font-normal text-slate-500">HT/an</span></span>
                       )}
                     </div>
-                    <div class="font-mono-num text-[11px] text-slate-500">
+                    <div class="font-mono-num text-xs text-slate-500">
                       {t.annualTtc === 0
-                        ? "0 € HT / mois"
-                        : t.publishedTtc
-                          ? `soit ${formatEur(t.annualTtc / 12)} TTC/mois`
-                          : `${formatEur(t.monthlyHtAnnualBilling)} HT/mois (${formatEur(t.annualHt)} HT/an)`}
+                        ? "0 € HT · 0 € TTC"
+                        : `soit ${formatEur(t.annualTtc)} TTC/an`}
                     </div>
                     {t.maxInvoicesYear && (
-                      <div class="mt-0.5 text-[10.5px] font-medium text-slate-500">
+                      <div class="mt-0.5 text-xs font-medium text-slate-500">
                         Jusqu'à {t.maxInvoicesYear.toLocaleString("fr-FR")} factures/an incluses
                       </div>
                     )}
@@ -123,7 +144,6 @@ const jsonLd = {
               </div>
             </div>
 
-            <!-- Honest Pros & Cons -->
             <div class="mt-5 grid gap-4 border-t border-slate-100 pt-4 text-xs sm:grid-cols-2">
               <div>
                 <h3 class="font-bold uppercase tracking-wide text-emerald-800">Points forts vérifiés</h3>

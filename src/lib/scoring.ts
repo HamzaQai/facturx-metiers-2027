@@ -6,7 +6,7 @@ import {
   type PricingTier,
   type SectorId,
 } from "../data/platforms.ts";
-import { SITE } from "../config/site.ts";
+import { SITE, getPenaltyScheduleForDate } from "../config/site.ts";
 
 export interface SimulationInput {
   status: LegalStatus;
@@ -14,6 +14,8 @@ export interface SimulationInput {
   volume: InvoiceVolume;
   needsBank: boolean;
   hasAccountant: boolean;
+  /** True when user recovers VAT (scores & sorts on HT); false when in franchise/exempt (scores & sorts on TTC) */
+  recoversVat: boolean;
 }
 
 export interface ScoredRecommendation {
@@ -22,11 +24,23 @@ export interface ScoredRecommendation {
   score: number; // 0..100
   annualCostTtc: number;
   annualCostHt: number;
+  effectiveAnnualCost: number; // HT if recoversVat, TTC otherwise
+  costBasisLabel: "HT/an (TVA récupérable)" | "TTC/an (coût net)";
+  isCustomQuoteVolume: boolean;
   monthlyCostHt: number;
   volumeCapNote: string | null;
   fitReasons: string[];
   tradeoffs: string[];
   badgeLabel: string;
+}
+
+export interface PenaltyExposure {
+  estimatedInvoicesYear: number;
+  maxEmissionPenaltyYear: number;
+  noPaReceptionInitial: number;
+  eReportingPerTransmission2026: number;
+  eReportingPerTransmission2027: number;
+  capPerObligation: number;
 }
 
 export interface LegalCalendarInfo {
@@ -39,12 +53,19 @@ export interface LegalCalendarInfo {
   sanctionSummary: string;
 }
 
+export function defaultRecoversVatFor(status: LegalStatus, sector?: SectorId): boolean {
+  if (status === "micro" || status === "association") return false;
+  if (sector === "sante_liberal") return false;
+  return true;
+}
+
 export const DEFAULT_SIMULATION: SimulationInput = {
   status: "micro",
   sector: "btp",
   volume: "1-10",
   needsBank: false,
   hasAccountant: false,
+  recoversVat: false,
 };
 
 export const STATUS_LABELS: Record<LegalStatus, string> = {
@@ -72,76 +93,117 @@ export const SECTOR_LABELS: Record<SectorId, string> = {
   sante_liberal: "Santé & Paramédical / Libéral",
   agence_services: "Agence, Conseil & Services B2B",
   commerce_resto: "Commerce & Restauration",
-  immo_lmnp: "Immobilier, LMNP & SCI",
+  immo_lmnp: "LMNP & SCI (Immobilier)",
   archi_inge: "Architecture & Ingénierie",
 };
 
 export const VOLUME_LABELS: Record<InvoiceVolume, string> = {
   "1-10": "1 à 10 factures / mois",
   "11-50": "11 à 50 factures / mois",
-  "50+": "Plus de 50 factures / mois",
+  "51-100": "51 à 100 factures / mois (≤ 1 200/an)",
+  "100+": "Plus de 100 factures / mois (> 1 200/an)",
 };
 
+export const VOLUME_SHORT_LABELS: Record<InvoiceVolume, string> = {
+  "1-10": "1–10 / m",
+  "11-50": "11–50 / m",
+  "51-100": "51–100 / m",
+  "100+": "100+ / m",
+};
+
+export function normalizeVolume(raw: string | null): InvoiceVolume | null {
+  if (!raw) return null;
+  if (raw === "1-10" || raw === "11-50" || raw === "51-100" || raw === "100+") return raw;
+  // Backward compatibility for legacy shared links with volume=50+
+  if (raw === "50+") return "51-100";
+  return null;
+}
+
+export function estimatePenaltyExposure(volume: InvoiceVolume, date: Date = new Date()): PenaltyExposure {
+  const sched2026 = SITE.legalCalendar.penaltiesByYear["2026"];
+  const sched2027 = SITE.legalCalendar.penaltiesByYear["2027"];
+  const active = getPenaltyScheduleForDate(date);
+  const monthlyMidpoint =
+    volume === "1-10" ? 5 : volume === "11-50" ? 30 : volume === "51-100" ? 75 : 150;
+  const estimatedInvoicesYear = monthlyMidpoint * 12;
+  const maxEmissionPenaltyYear = Math.min(
+    active.emissionCapYear,
+    estimatedInvoicesYear * active.emissionPerInvoice
+  );
+  return {
+    estimatedInvoicesYear,
+    maxEmissionPenaltyYear,
+    noPaReceptionInitial: active.noPaInitial,
+    eReportingPerTransmission2026: sched2026.eReportingPerTransmission,
+    eReportingPerTransmission2027: sched2027.eReportingPerTransmission,
+    capPerObligation: active.emissionCapYear,
+  };
+}
+
+/**
+ * Strict eligibility filter BEFORE scoring (Super Board BLOCKER #2):
+ * If user explicitly requires an integrated bank account OR accountant collaboration,
+ * platforms with ZERO qualifying tier for that status are excluded (never fall back to an ineligible tier).
+ */
 export function selectBestTier(platform: Platform, input: SimulationInput): PricingTier | null {
   const statusTiers = platform.tiers.filter((t) =>
     t.applicableStatuses.includes(input.status)
   );
   if (statusTiers.length === 0) return null;
 
-  // Special case: Indy Autonomie EI/BNC/LMNP when user operates without an external accountant
-  if (platform.id === "indy" && !input.hasAccountant) {
-    if (input.sector === "immo_lmnp" && input.status === "ei") {
-      const lmnp = statusTiers.find((t) => t.id === "indy-autonomie-lmnp");
-      if (lmnp) return lmnp;
-    }
-    if ((input.status === "ei" || input.status === "liberal") && input.volume !== "1-10") {
-      const eiAuto = statusTiers.find((t) => t.id === "indy-autonomie-ei");
-      if (eiAuto) return eiAuto;
-    }
-  }
-
   let candidates = statusTiers;
 
+  // Hard constraint 1: integrated bank account explicitly requested
   if (input.needsBank) {
-    const withBank = candidates.filter((t) => t.includesBankAccount);
-    if (withBank.length > 0) candidates = withBank;
+    candidates = candidates.filter((t) => t.includesBankAccount);
+    if (candidates.length === 0) return null;
   }
 
-  if (input.volume === "50+") {
-    const highVol = candidates.filter((t) => t.supportsHighVolume);
-    if (highVol.length > 0) candidates = highVol;
-  }
-
-  if (input.status === "sarl_sas") {
-    const team = candidates.filter((t) => t.supportsMultiUser);
-    if (team.length > 0) candidates = team;
-  }
-
-  // Apply accountant collaboration filter across ALL volumes when user has an accountant
+  // Hard constraint 2: accountant collaboration explicitly requested
   if (input.hasAccountant) {
-    const withEc = candidates.filter((t) => t.includesAccountantCollab);
-    if (withEc.length > 0) candidates = withEc;
+    candidates = candidates.filter((t) => t.includesAccountantCollab);
+    if (candidates.length === 0) return null;
   }
 
-  // For medium volume, avoid severely restricted Free tier on Shine (3 transfers/mo, limited clients)
+  // Hard constraint 3: high volume (> 50/mo) requires tiers supporting high volume
+  if (input.volume === "51-100" || input.volume === "100+") {
+    const highVol = candidates.filter((t) => t.supportsHighVolume);
+    if (highVol.length === 0) return null;
+    candidates = highVol;
+  }
+
+  // Medium volume on Shine avoids restricted 3-transfer Free tier
   if (input.volume === "11-50" && platform.id === "shine") {
     const paid = candidates.filter((t) => t.annualHt > 0);
     if (paid.length > 0) candidates = paid;
   }
 
-  const sorted = [...candidates].sort((a, b) => a.annualTtc - b.annualTtc);
-  return sorted[0] ?? statusTiers[0];
+  // Special case: Indy Autonomie EI/BNC/LMNP when user operates without an external accountant
+  if (platform.id === "indy" && !input.hasAccountant) {
+    if (input.sector === "immo_lmnp" && input.status === "ei") {
+      const lmnp = candidates.find((t) => t.id === "indy-autonomie-lmnp");
+      if (lmnp) return lmnp;
+    }
+    if ((input.status === "ei" || input.status === "liberal") && input.volume !== "1-10") {
+      const eiAuto = candidates.find((t) => t.id === "indy-autonomie-ei");
+      if (eiAuto) return eiAuto;
+    }
+  }
+
+  const getCost = (t: PricingTier) => (input.recoversVat ? t.annualHt : t.annualTtc);
+  const sorted = [...candidates].sort((a, b) => getCost(a) - getCost(b));
+  return sorted[0] ?? null;
 }
 
 /**
- * Transparent 100-point scoring formula (strictly aligned with /methodologie):
+ * Transparent 100-point scoring formula (strictly aligned with /methodologie/):
  *  1. Sector affinity: 0..30 pts (affinity 1..10 × 3)
  *  2. Bank account match: 0..18 pts
- *  3. Accountant ecosystem OR Accounting autonomy: 0..18 pts (strictly gated on selected tier capability)
+ *  3. Accountant ecosystem OR Accounting autonomy: 0..18 pts (strictly gated on eligible tier)
  *  4. Official DGFiP PA status: 14 pts (PA directe) vs 8 pts (Solution Compatible)
- *  5. Volume & operational depth fit: 0..10 pts (capped strictly at 10)
- *  6. Real Annual TTC Cost efficiency: 0..10 pts
- * Total strictly bounded in [0, 100], ZERO undocumented adjustments, ZERO affiliate bias.
+ *  5. Volume & operational depth fit: 0..10 pts
+ *  6. Effective annual cost efficiency (HT if recoversVat, TTC otherwise): 0..10 pts (0 pts if > tier maxInvoicesYear => Sur devis)
+ * ZERO undocumented adjustments, ZERO affiliate bias.
  */
 export function scorePlatform(platform: Platform, input: SimulationInput): ScoredRecommendation | null {
   if (!platform.supportedStatuses.includes(input.status)) {
@@ -151,6 +213,15 @@ export function scorePlatform(platform: Platform, input: SimulationInput): Score
   const tier = selectBestTier(platform, input);
   if (!tier) return null;
 
+  const isCustomQuoteVolume = Boolean(
+    input.volume === "100+" && tier.maxInvoicesYear && tier.maxInvoicesYear <= 1200
+  );
+
+  const effectiveAnnualCost = input.recoversVat ? tier.annualHt : tier.annualTtc;
+  const costBasisLabel: ScoredRecommendation["costBasisLabel"] = input.recoversVat
+    ? "HT/an (TVA récupérable)"
+    : "TTC/an (coût net)";
+
   let rawScore = 0;
 
   // 1. Sector affinity (0..30 pts)
@@ -158,19 +229,14 @@ export function scorePlatform(platform: Platform, input: SimulationInput): Score
 
   // 2. Bank account match (0..18 pts)
   if (input.needsBank) {
-    rawScore += tier.includesBankAccount ? 18 : 2;
+    rawScore += 18; // Guaranteed true by strict selectBestTier filter
   } else {
-    rawScore += !platform.bankAccountRequiredForPaidStart || tier.annualTtc === 0 ? 15 : 9;
+    rawScore += !platform.bankAccountRequiredForPaidStart || effectiveAnnualCost === 0 ? 15 : 9;
   }
 
   // 3. Accountant collaboration vs Accounting autonomy (0..18 pts)
   if (input.hasAccountant) {
-    if (tier.includesAccountantCollab) {
-      rawScore += Math.min(18, platform.accountantEcosystemScore * 1.6 + 2);
-    } else {
-      // Selected tier does NOT include accountant access -> heavily reduced score
-      rawScore += 3;
-    }
+    rawScore += Math.min(18, platform.accountantEcosystemScore * 1.6 + 2);
   } else {
     const urssafBonus = input.status === "micro" && platform.urssafIntegration ? 3 : 0;
     rawScore += Math.min(18, platform.accountingAutonomyScore * 1.5 + urssafBonus);
@@ -181,12 +247,12 @@ export function scorePlatform(platform: Platform, input: SimulationInput): Score
 
   // 5. Volume & operational depth fit (strictly 0..10 pts)
   let volumePts = 0;
-  if (input.volume === "50+") {
-    volumePts = platform.invoicingDepthScore * 0.7 + (tier.supportsHighVolume ? 3 : 0);
-    // Slight caution when tier carries a 1 200 invoices/year cap and user selected 50+/mo
-    if (tier.maxInvoicesYear && tier.maxInvoicesYear <= 1200) {
-      volumePts -= 1.5;
-    }
+  if (input.volume === "100+") {
+    volumePts = isCustomQuoteVolume
+      ? Math.max(0, platform.invoicingDepthScore * 0.5)
+      : platform.invoicingDepthScore * 0.7 + 3;
+  } else if (input.volume === "51-100") {
+    volumePts = platform.invoicingDepthScore * 0.7 + 3;
   } else if (input.volume === "11-50") {
     volumePts = platform.invoicingDepthScore * 0.7 + (tier.includesAutoReminders ? 3 : 1);
   } else {
@@ -194,14 +260,16 @@ export function scorePlatform(platform: Platform, input: SimulationInput): Score
   }
   rawScore += Math.max(0, Math.min(10, volumePts));
 
-  // 6. Real Annual TTC Cost efficiency (0..10 pts)
-  if (tier.annualTtc === 0) {
+  // 6. Real annual cost efficiency on chosen HT/TTC basis (0..10 pts; 0 pts if custom quote required)
+  if (isCustomQuoteVolume) {
+    rawScore += 0;
+  } else if (effectiveAnnualCost === 0) {
     rawScore += 10;
-  } else if (tier.annualTtc <= 160) {
+  } else if (effectiveAnnualCost <= 160) {
     rawScore += 8.5;
-  } else if (tier.annualTtc <= 350) {
+  } else if (effectiveAnnualCost <= 350) {
     rawScore += 6.5;
-  } else if (tier.annualTtc <= 720) {
+  } else if (effectiveAnnualCost <= 720) {
     rawScore += 4.5;
   } else {
     rawScore += 1.5;
@@ -210,7 +278,9 @@ export function scorePlatform(platform: Platform, input: SimulationInput): Score
   const score = Math.max(0, Math.min(100, Math.round(rawScore)));
 
   const volumeCapNote = tier.maxInvoicesYear
-    ? `Jusqu'à ${tier.maxInvoicesYear.toLocaleString("fr-FR")} factures/an incluses`
+    ? isCustomQuoteVolume
+      ? `Sur devis au-delà de ${tier.maxInvoicesYear.toLocaleString("fr-FR")} factures/an`
+      : `Jusqu'à ${tier.maxInvoicesYear.toLocaleString("fr-FR")} factures/an incluses`
     : null;
 
   const fitReasons: string[] = [];
@@ -222,40 +292,41 @@ export function scorePlatform(platform: Platform, input: SimulationInput): Score
     fitReasons.push(`Solution Compatible : ${platform.partnerPaNote}.`);
   }
 
-  if (tier.annualTtc === 0) {
-    fitReasons.push(`Formule ${tier.name} à 0 € TTC/an vérifiée sur le site éditeur.`);
-  } else {
-    const monthlyText = tier.publishedTtc
-      ? `${formatEur(tier.annualTtc / 12)} TTC/mois`
-      : `${formatEur(tier.monthlyHtAnnualBilling)} HT/mois`;
+  if (isCustomQuoteVolume) {
     fitReasons.push(
-      `Formule ${tier.name} (${formatEur(tier.annualTtc)} TTC/an, soit ${monthlyText}).`
+      `Formule ${tier.name} plafonnée à ${tier.maxInvoicesYear?.toLocaleString("fr-FR")} factures/an (tarification volume sur devis au-delà).`
+    );
+  } else if (effectiveAnnualCost === 0) {
+    fitReasons.push(`Formule ${tier.name} à 0 €/an vérifiée sur le site éditeur.`);
+  } else {
+    fitReasons.push(
+      `Formule ${tier.name} : ${formatEur(tier.annualHt)} HT/an (${formatEur(tier.annualTtc)} TTC/an).`
     );
   }
 
   if (input.needsBank && tier.includesBankAccount) {
     fitReasons.push("Compte pro IBAN français + carte directement intégré dans la formule.");
-  } else if (input.hasAccountant && tier.includesAccountantCollab && platform.accountantEcosystemScore >= 8) {
-    fitReasons.push("Accès expert-comptable inclus dans la formule recommandée.");
+  } else if (input.hasAccountant && tier.includesAccountantCollab) {
+    fitReasons.push("Accès expert-comptable inclus dans la formule retenue.");
   } else if (!input.hasAccountant && platform.accountingAutonomyScore >= 8) {
     fitReasons.push("Forte autonomie comptable et fiscale (déclarations & suivi seuils).");
   }
 
   const tradeoffs = [...platform.limitations.slice(0, 2)];
-  if (input.needsBank && !tier.includesBankAccount) {
-    tradeoffs.unshift("Aucun compte bancaire pro intégré : nécessite de garder votre banque actuelle.");
-  }
-  if (input.hasAccountant && !tier.includesAccountantCollab) {
-    tradeoffs.unshift("La formule retenue n'inclut pas d'accès expert-comptable dédié.");
-  }
-  if (input.volume === "50+" && tier.maxInvoicesYear) {
+  if (isCustomQuoteVolume && tier.maxInvoicesYear) {
     tradeoffs.unshift(
-      `Tarif valable jusqu'à ${tier.maxInvoicesYear.toLocaleString("fr-FR")} factures/an (au-delà, devis volume requis).`
+      `Votre volume (> 100/mois) dépasse le plafond de ${tier.maxInvoicesYear.toLocaleString("fr-FR")} factures/an : tarif exact sur devis éditeur.`
+    );
+  } else if (tier.id === "pennylane-starter" && !input.needsBank) {
+    tradeoffs.unshift(
+      "Activation du Compte Pro Pennylane requise sur Starter (7 € HT/m) ; sans compte pro, bascule vers Basique (14 € HT/m)."
     );
   }
 
   let badgeLabel = "Recommandé";
-  if (tier.annualTtc === 0 && platform.paStatus === "PA_IMMATRICULEE") {
+  if (isCustomQuoteVolume) {
+    badgeLabel = "Sur devis > 1 200 fact./an";
+  } else if (effectiveAnnualCost === 0 && platform.paStatus === "PA_IMMATRICULEE") {
     badgeLabel = "PA gratuite 0 €";
   } else if (input.needsBank && tier.includesBankAccount) {
     badgeLabel = "PA + Compte pro";
@@ -271,6 +342,9 @@ export function scorePlatform(platform: Platform, input: SimulationInput): Score
     score,
     annualCostTtc: tier.annualTtc,
     annualCostHt: tier.annualHt,
+    effectiveAnnualCost,
+    costBasisLabel,
+    isCustomQuoteVolume,
     monthlyCostHt: tier.monthlyHtAnnualBilling,
     volumeCapNote,
     fitReasons: fitReasons.slice(0, 3),
@@ -287,11 +361,16 @@ export function simulateRecommendations(
     (r): r is ScoredRecommendation => r !== null
   );
 
-  // Documented deterministic tie-breakers (aligned with /methodologie):
-  // 1. Score desc -> 2. Real Annual TTC Cost asc -> 3. Direct PA before SC -> 4. Name asc
+  // Documented deterministic tie-breakers (aligned with /methodologie/):
+  // 1. Score desc -> 2. Fixed price before custom quote -> 3. Effective annual cost (HT or TTC) asc -> 4. Direct PA before SC -> 5. Name asc
   results.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
-    if (a.annualCostTtc !== b.annualCostTtc) return a.annualCostTtc - b.annualCostTtc;
+    if (a.isCustomQuoteVolume !== b.isCustomQuoteVolume) {
+      return a.isCustomQuoteVolume ? 1 : -1;
+    }
+    if (a.effectiveAnnualCost !== b.effectiveAnnualCost) {
+      return a.effectiveAnnualCost - b.effectiveAnnualCost;
+    }
     if (a.platform.paStatus !== b.platform.paStatus) {
       return a.platform.paStatus === "PA_IMMATRICULEE" ? -1 : 1;
     }
@@ -301,9 +380,29 @@ export function simulateRecommendations(
   return results.slice(0, limit);
 }
 
-export function getLegalCalendarForStatus(status: LegalStatus, sector?: SectorId): LegalCalendarInfo {
+export function getLegalCalendarForStatus(
+  status: LegalStatus,
+  sector?: SectorId,
+  date: Date = new Date()
+): LegalCalendarInfo {
   const statusLabel = STATUS_LABELS[status];
-  const baseSanction = SITE.legalCalendar.sanctionsSummary;
+  const sched = getPenaltyScheduleForDate(date);
+  const yearLabel = date.getFullYear() >= 2027 ? "2027" : "2026";
+  const baseSanction = `Barème ${yearLabel} : ${sched.emissionPerInvoice} €/facture non conforme (CGI, art. 1737 III) et ${sched.eReportingPerTransmission} €/transmission e-reporting manquante (CGI, art. 1788 D), chacun plafonné à ${sched.emissionCapYear.toLocaleString("fr-FR")} €/an, plus ${sched.noPaInitial} € après mise en demeure sans PA en réception.`;
+
+  if (status === "association" && sector === "sante_liberal") {
+    return {
+      statusLabel: `${statusLabel} (secteur santé / médico-social)`,
+      receptionDate: "1er septembre 2026 (pour les activités assujetties à la TVA)",
+      receptionActive: true,
+      emissionDate: "1er septembre 2027 (uniquement hors soins exonérés art. 261-4-1° CGI)",
+      eReportingScope:
+        "Double vérification nécessaire : les activités non lucratives hors champ TVA et les actes de soins exonérés (art. 261-4-1° CGI) restent hors e-invoicing/e-reporting. Toute activité lucrative taxable sectorisée (formations non exonérées, location équipée, ventes) suit le calendrier 2026-2027.",
+      specificAlert:
+        "Association mixte santé : distinguez achats fournisseurs (réception PA si assujettie), soins exonérés (hors champ) et recettes commerciales annexes (e-invoicing B2B / e-reporting B2C).",
+      sanctionSummary: baseSanction,
+    };
+  }
 
   if (status === "association") {
     return {
@@ -322,13 +421,13 @@ export function getLegalCalendarForStatus(status: LegalStatus, sector?: SectorId
   if (sector === "sante_liberal") {
     return {
       statusLabel,
-      receptionDate: "1er septembre 2026 (déjà en vigueur)",
+      receptionDate: "1er septembre 2026 (en vigueur pour les assujettis)",
       receptionActive: true,
-      emissionDate: "1er septembre 2027 (hors actes médicaux exonérés art. 261-4-1° CGI)",
+      emissionDate: "1er septembre 2027 (opérations taxables uniquement ; soins art. 261-4-1° CGI exclus)",
       eReportingScope:
-        "Les prestations de soins à la personne exonérées de TVA (art. 261-4-1° CGI) sont hors champ e-invoicing/e-reporting. En revanche, dès que vous percevez des rétrocessions taxables, ventes de matériel, formations ou expertises assujetties, l'obligation s'applique — et la réception des factures fournisseurs via PA reste requise pour les assujettis.",
+        "Distinction par opération : (1) actes de soins à la personne exonérés (art. 261-4-1° CGI) = hors champ e-invoicing et e-reporting ; (2) ventes de matériel, expertises ou formations taxables = e-invoicing B2B / e-reporting B2C au 1er sept. 2027 ; (3) achats fournisseurs = réception PA pour les structures assujetties.",
       specificAlert:
-        "Point réglementaire Santé : vérifiez auprès de votre comptable si vous êtes « assujetti exonéré » intégral ou « assujetti partiel » (revente de produits, expertises, location de cabinet équipé).",
+        "Un même cabinet peut cumuler des soins exonérés (hors réforme) et des recettes annexes taxables (soumises). Vérifiez si vous êtes exonéré intégral ou assujetti partiel.",
       sanctionSummary: baseSanction,
     };
   }
@@ -340,9 +439,9 @@ export function getLegalCalendarForStatus(status: LegalStatus, sector?: SectorId
       receptionActive: true,
       emissionDate: "1er septembre 2027",
       eReportingScope:
-        "Même en franchise en base de TVA (TVA non applicable, art. 293 B du CGI), vous êtes assujetti à la TVA : vous devez déjà pouvoir recevoir des e-factures depuis le 1er sept. 2026 et devrez émettre en Factur-X (B2B France) + transmettre votre e-reporting (ventes B2C / international) dès le 1er sept. 2027.",
+        "Même en franchise en base de TVA (art. 293 B du CGI) ou en cas d'option/dépassement TVA, le micro-entrepreneur est assujetti : réception PA obligatoire depuis le 1er sept. 2026 ; émission structurée (Factur-X, UBL ou CII) en B2B France et e-reporting (ventes B2C / étranger) dès le 1er sept. 2027.",
       specificAlert:
-        "Idée reçue fréquente : la franchise en base de TVA ne dispense PAS de la réforme Factur-X 2027. Une PA gratuite (0 €) suffit pour se mettre en conformité immédiatement.",
+        "La franchise en base de TVA ne dispense PAS de la réforme 2027. Plusieurs PA immatriculées DGFiP (0 €/an) couvrent l'obligation légale sans abonnement.",
       sanctionSummary: baseSanction,
     };
   }

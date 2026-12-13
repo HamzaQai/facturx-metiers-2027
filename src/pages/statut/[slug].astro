@@ -2,6 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Simulator from "../../components/Simulator.astro";
 import { STATUT_GUIDES, type StatutGuide } from "../../data/statuts";
+import { defaultRecoversVatFor } from "../../lib/scoring";
 import { SITE } from "../../config/site";
 
 export function getStaticPaths() {
@@ -17,6 +18,7 @@ interface Props {
 
 const { guide } = Astro.props;
 const otherStatuts = STATUT_GUIDES.filter((s) => s.slug !== guide.slug);
+const defaultVat = defaultRecoversVatFor(guide.statusId, guide.defaultSector);
 
 const jsonLd = [
   {
@@ -24,7 +26,7 @@ const jsonLd = [
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Accueil", item: SITE.url },
-      { "@type": "ListItem", position: 2, name: guide.shortName, item: `${SITE.url}/statut/${guide.slug}` },
+      { "@type": "ListItem", position: 2, name: guide.shortName, item: `${SITE.url}/statut/${guide.slug}/` },
     ],
   },
   {
@@ -42,7 +44,7 @@ const jsonLd = [
 <BaseLayout
   title={`${guide.headline} | ${SITE.brand}`}
   description={guide.metaDescription}
-  canonicalPath={`/statut/${guide.slug}`}
+  canonicalPath={`/statut/${guide.slug}/`}
   jsonLd={jsonLd}
   activeNav="metiers"
 >
@@ -54,14 +56,12 @@ const jsonLd = [
     </nav>
 
     <header class="max-w-4xl">
-      <p class="font-mono-num text-xs font-semibold uppercase tracking-wider text-blue-800">
-        Guide par forme juridique · Vérifié le {SITE.lastVerifiedHuman}
-      </p>
+      <p class="eyebrow">Guide par forme juridique · Vérifié le {SITE.lastVerifiedHuman}</p>
       <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
         {guide.headline}
       </h1>
       <div class="mt-5 rounded-xl border border-blue-200 bg-blue-50/50 p-5">
-        <p class="font-mono-num text-[11px] font-semibold uppercase tracking-wider text-blue-900">L'essentiel à retenir</p>
+        <p class="eyebrow">L'essentiel à retenir</p>
         <p class="mt-1.5 text-sm leading-relaxed text-slate-800 sm:text-[15px]">{guide.directAnswer}</p>
       </div>
     </header>
@@ -73,7 +73,9 @@ const jsonLd = [
         initialVolume="1-10"
         initialNeedsBank={guide.defaultNeedsBank}
         initialHasAccountant={guide.defaultHasAccountant}
+        initialRecoversVat={defaultVat}
         placement={`statut-${guide.slug}`}
+        resultsFirstOnMobile={true}
       />
     </div>
 
@@ -90,17 +92,17 @@ const jsonLd = [
         </ul>
       </div>
 
-      <div class="rounded-xl border border-amber-200 bg-amber-50/40 p-6">
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-6">
         <h2 class="text-lg font-bold text-slate-950">Pièges fréquents à éviter</h2>
         <ul class="mt-4 space-y-2.5 text-sm text-slate-700">
           {guide.commonTraps.map((trap) => (
             <li class="flex items-start gap-2.5">
-              <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-600" aria-hidden="true"></span>
+              <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-slate-500" aria-hidden="true"></span>
               <span>{trap}</span>
             </li>
           ))}
         </ul>
-        <p class="mt-5 border-t border-amber-200/70 pt-4 text-xs leading-relaxed text-slate-800">
+        <p class="mt-5 border-t border-slate-200 pt-4 text-xs leading-relaxed text-slate-800">
           <strong>Configuration recommandée :</strong> {guide.recommendedSetup}
         </p>
       </div>
@@ -109,8 +111,8 @@ const jsonLd = [
     <section class="mt-10 max-w-4xl">
       <h2 class="text-lg font-bold text-slate-950">Questions fréquentes — {guide.shortName}</h2>
       <div class="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
-        {guide.faqs.map((f) => (
-          <details class="p-5" open>
+        {guide.faqs.map((f, idx) => (
+          <details class="p-5" open={idx === 0}>
             <summary class="cursor-pointer list-none text-sm font-semibold text-slate-950">{f.q}</summary>
             <p class="mt-2 text-sm leading-relaxed text-slate-600">{f.a}</p>
           </details>
@@ -123,7 +125,7 @@ const jsonLd = [
       <div class="mt-3 flex flex-wrap gap-2">
         {otherStatuts.map((s) => (
           <a
-            href={`/statut/${s.slug}`}
+            href={`/statut/${s.slug}/`}
             class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 hover:border-blue-300 hover:text-blue-800"
           >
             {s.name} →
