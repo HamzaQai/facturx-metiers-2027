@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "meta": {
+    "last_verified": "2026-12-13",
+    "disclosure_policy": "Conformément aux articles L.111-7 et D.111-7 du Code de la consommation, l'attribut rel=\"sponsored noopener noreferrer\" et la mention partenaire s'activent automatiquement et exclusivement lorsque active_affiliate vaut true avec un tracking_url validé.",
+    "utm_defaults": {
+      "utm_source": "barometre-facturx",
+      "utm_medium": "comparateur",
+      "utm_campaign": "reforme-2027"
+    },
+    "how_to_activate": "Après validation de votre compte éditeur sur Affilae / Axonaut / Rewardful, collez le lien tracké HTTPS dans tracking_url ET passez active_affiliate à true, puis relancez npm run verify."
+  },
+  "partners": {
+    "tiime": {
+      "name": "Tiime",
+      "active_affiliate": false,
+      "program_status": "ready_to_activate",
+      "destination_url": "https://www.tiime.fr/tarifs",
+      "tracking_url": null,
+      "allowed_hosts": ["www.tiime.fr", "tiime.fr", "ae.tiime.fr", "track.affilae.com", "affilae.com"],
+      "signup_url": "https://www.tiime.fr/affiliation",
+      "network": "Affilae",
+      "network_program_url": "https://app.affilae.com/fr/programme-affiliation-tiime",
+      "commission_info": "10 € à 290 € par conversion selon l'offre choisie (Free, Initial, Smart, Business, Compte Pro)",
+      "restrictions": "Achat de marque Google Ads / SEA sur le mot-clé « Tiime » strictement interdit. Divulgation partenaire obligatoire."
+    },
+    "indy": {
+      "name": "Indy",
+      "active_affiliate": false,
+      "program_status": "ready_to_activate",
+      "destination_url": "https://www.indy.fr/prix/",
+      "tracking_url": null,
+      "allowed_hosts": ["www.indy.fr", "indy.fr", "track.affilae.com", "affilae.com"],
+      "signup_url": "https://www.indy.fr/affiliation/",
+      "network": "Affilae",
+      "network_program_url": "https://app.affilae.com/fr/programme-affiliation-indy-1",
+      "commission_info": "Commissions évolutives par conversion (jusqu'à 300 €+ selon statut et formule Autonomie / Sérénité)",
+      "restrictions": "Achat de marque SEA interdit. Respect strict des tarifs officiels indy.fr/prix/."
+    },
+    "qonto": {
+      "name": "Qonto",
+      "active_affiliate": false,
+      "program_status": "ready_to_activate",
+      "destination_url": "https://qonto.com/fr/pricing",
+      "tracking_url": null,
+      "allowed_hosts": ["qonto.com", "www.qonto.com", "track.affilae.com", "affilae.com", "partnerstack.com", "qonto.partnerlinks.io"],
+      "signup_url": "https://qonto.com/fr/affiliate",
+      "network": "Affilae / PartnerStack / financeAds",
+      "network_program_url": "https://app.affilae.com/fr/programme-affiliation-qonto",
+      "commission_info": "50 € à 150 €+ par compte pro ouvert et activé selon le forfait (Solo / Team)",
+      "restrictions": "Achat de marque SEA interdit. Communication bancaire conforme aux lignes directrices Qonto."
+    },
+    "shine": {
+      "name": "Shine",
+      "active_affiliate": false,
+      "program_status": "ready_to_activate",
+      "destination_url": "https://www.shine.fr/tarifs/",
+      "tracking_url": null,
+      "allowed_hosts": ["www.shine.fr", "shine.fr", "track.affilae.com", "affilae.com"],
+      "signup_url": "https://www.shine.fr/parrainage/",
+      "network": "Affilae",
+      "network_program_url": "https://app.affilae.com/fr/programme-affiliation-shine",
+      "commission_info": "30 € à 100 €+ par ouverture de compte pro validée (et jusqu'à 200 € en parrainage direct)",
+      "restrictions": "Achat de marque SEA interdit. Mentionner clairement les plafonds du forfait Free."
+    },
+    "pennylane": {
+      "name": "Pennylane",
+      "active_affiliate": false,
+      "program_status": "ready_to_activate",
+      "destination_url": "https://www.pennylane.com/fr/tarifs",
+      "tracking_url": null,
+      "allowed_hosts": ["www.pennylane.com", "pennylane.com", "track.affilae.com", "affilae.com"],
+      "signup_url": "https://www.pennylane.com/fr/partenaires",
+      "network": "Affilae",
+      "network_program_url": "https://app.affilae.com/fr/programme-affiliation-pennylane-fr",
+      "commission_info": "Rémunération à la performance par lead/client PME ou indépendant converti via Affilae",
+      "restrictions": "Achat de marque SEA interdit. Pas de promesse d'expertise comptable directe par Pennylane."
+    },
+    "abby": {
+      "name": "Abby",
+      "active_affiliate": false,
+      "program_status": "ready_to_activate",
+      "destination_url": "https://abby.fr/tarifs",
+      "tracking_url": null,
+      "allowed_hosts": ["abby.fr", "www.abby.fr", "track.affilae.com", "affilae.com"],
+      "signup_url": "https://abby.fr/partenaires",
+      "network": "Affilae",
+      "network_program_url": "https://app.affilae.com/fr/programme-affiliation-abby-1",
+      "commission_info": "Commission Affilae sur inscriptions et abonnements payants Start / Plus / Premium",
+      "restrictions": "Achat de marque SEA interdit."
+    },
+    "axonaut": {
+      "name": "Axonaut",
+      "active_affiliate": false,
+      "program_status": "ready_to_activate",
+      "destination_url": "https://axonaut.com/content/prix",
+      "tracking_url": null,
+      "allowed_hosts": ["axonaut.com", "www.axonaut.com"],
+      "signup_url": "https://axonaut.com/affiliation",
+      "network": "Programme direct Axonaut",
+      "network_program_url": "https://axonaut.com/affiliation",
+      "commission_info": "Jusqu'à 25 % de commission récurrente (300 € minimum garanti par client payant, cookie 90 jours)",
+      "restrictions": "Numéro SIREN requis pour l'inscription partenaire. Achat de marque SEA interdit."
+    },
+    "freebe": {
+      "name": "Freebe",
+      "active_affiliate": false,
+      "program_status": "ready_to_activate",
+      "destination_url": "https://www.freebe.me/tarifs",
+      "tracking_url": null,
+      "allowed_hosts": ["www.freebe.me", "freebe.me", "link.freebe.me"],
+      "signup_url": "https://www.freebe.me/formulaire/affiliation",
+      "network": "Rewardful (Direct Freebe)",
+      "network_program_url": "https://www.freebe.me/formulaire/affiliation",
+      "commission_info": "Pourcentage récurrent pendant 12 mois, cookie First-Touch 90 jours via Rewardful",
+      "restrictions": "Numéro SIREN requis. Préciser le statut Solution Compatible (raccordée à Super PDP)."
+    },
+    "henrri": {
+      "name": "Henrri",
+      "active_affiliate": false,
+      "program_status": "editorial_only",
+      "destination_url": "https://www.henrri.com/nos-formules/",
+      "tracking_url": null,
+      "allowed_hosts": ["www.henrri.com", "henrri.com"],
+      "signup_url": "https://www.henrri.com/contact/",
+      "network": "Aucun programme affilié public vérifié (inclus par impartialité éditoriale)",
+      "network_program_url": null,
+      "commission_info": "0 € (référencement 100 % éditorial et indépendant)",
+      "restrictions": "Préciser le statut Solution Compatible raccordée aux PA partenaires (Pennylane, Cegid, ACD)."
+    }
+  }
+}

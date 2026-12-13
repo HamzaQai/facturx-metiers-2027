@@ -1,0 +1,192 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { SITE, getDaysUntil2027 } from "../config/site";
+
+const buildDaysLeft = getDaysUntil2027();
+
+const faqs = [
+  {
+    q: "Quelle est la date exacte d'obligation pour les TPE, PME et auto-entrepreneurs ?",
+    a: "Deux dates légales : depuis le 1er septembre 2026, toutes les entreprises assujetties (y compris TPE, PME et micro-entrepreneurs) doivent être en mesure de recevoir des factures électroniques via une Plateforme Agréée. À compter du 1er septembre 2027, l'obligation d'émission en format structuré (Factur-X, UBL ou CII) et d'e-reporting s'applique aux PME, TPE, professions libérales et micro-entreprises.",
+  },
+  {
+    q: "Quelles sont les amendes applicables depuis la loi de finances pour 2026 ?",
+    a: `La ${SITE.legalCalendar.lawRef} a relevé les sanctions : ${SITE.legalCalendar.emissionPenalty} ; ${SITE.legalCalendar.eReportingPenalty} ; et ${SITE.legalCalendar.noPaReceptionPenalty}.`,
+  },
+  {
+    q: "Quelles sont les 4 nouvelles mentions obligatoires sur les factures ?",
+    a: "Le décret n° 2022-1299 ajoute 4 mentions obligatoires : (1) le numéro SIREN du client professionnel, (2) l'adresse de livraison des biens si différente de l'adresse de facturation, (3) la nature de l'opération (livraison de biens, prestation de services ou mixte), et (4) la mention « Option pour le paiement de la taxe d'après les débits » le cas échéant.",
+  },
+];
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: "Calendrier officiel de la facturation électronique 2026-2027 en France et sanctions 2026",
+    dateModified: SITE.lastVerified,
+    inLanguage: "fr-FR",
+    publisher: { "@type": "Organization", name: SITE.brand, url: SITE.url },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={`Calendrier officiel Facturation Électronique 2026-2027 & Sanctions CGI | ${SITE.brand}`}
+  description="Dates officielles de la réforme Factur-X en France : réception active depuis le 1er sept. 2026, émission PME/TPE/Micro au 1er sept. 2027, e-reporting et sanctions loi de finances 2026 (50 €/facture, 500 €/e-reporting)."
+  canonicalPath="/calendrier-2026-2027/"
+  jsonLd={jsonLd}
+  activeNav="calendrier"
+>
+  <article class="mx-auto max-w-5xl px-4 pt-6 pb-16 sm:px-6 lg:px-8">
+    <nav aria-label="Fil d'Ariane" class="mb-4 flex items-center gap-1.5 text-xs text-slate-500">
+      <a href="/" class="hover:text-blue-800">Accueil</a>
+      <span>/</span>
+      <span class="font-medium text-slate-900">Calendrier légal 2026-2027</span>
+    </nav>
+
+    <header>
+      <p class="font-mono-num text-xs font-semibold uppercase tracking-wider text-blue-800">
+        Source : impots.gouv.fr &amp; Légifrance · Vérifié le {SITE.lastVerifiedHuman}
+      </p>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+        Calendrier officiel de la facturation électronique 2026-2027
+      </h1>
+      <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
+        Toutes les échéances légales applicables aux grandes entreprises, ETI, PME, TPE, artisans, professions libérales et auto-entrepreneurs en France, ainsi que les sanctions actualisées par la {SITE.legalCalendar.lawRef}.
+      </p>
+    </header>
+
+    <!-- 2 Key Milestones -->
+    <section class="mt-8 grid gap-5 md:grid-cols-2">
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-6">
+        <div class="flex items-center justify-between">
+          <span class="font-mono-num text-xs font-bold uppercase tracking-wider text-emerald-800">Étape 1 · En vigueur</span>
+          <span class="badge-pa">Active</span>
+        </div>
+        <h2 class="mt-2 font-mono-num text-2xl font-bold text-slate-950">1er septembre 2026</h2>
+        <ul class="mt-3 space-y-2 text-sm text-slate-700">
+          <li><strong>Réception obligatoire pour TOUTES les entreprises</strong> assujetties à la TVA en France (GE, ETI, PME, TPE, micro-entrepreneurs) via une Plateforme Agréée (PA).</li>
+          <li><strong>Émission obligatoire &amp; e-reporting</strong> pour les Grandes Entreprises (GE) et Entreprises de Taille Intermédiaire (ETI).</li>
+        </ul>
+      </div>
+
+      <div class="rounded-xl border border-blue-200 bg-blue-50/40 p-6">
+        <div class="flex items-center justify-between">
+          <span class="font-mono-num text-xs font-bold uppercase tracking-wider text-blue-900">Étape 2 · Prochaine échéance</span>
+          <span class="rounded bg-blue-900 px-2 py-0.5 font-mono-num text-xs font-semibold text-white" data-countdown-2027>{buildDaysLeft} jours</span>
+        </div>
+        <h2 class="mt-2 font-mono-num text-2xl font-bold text-slate-950">1er septembre 2027</h2>
+        <ul class="mt-3 space-y-2 text-sm text-slate-700">
+          <li><strong>Émission obligatoire (Factur-X / UBL / CII)</strong> pour toutes les PME, TPE, artisans, professions libérales et micro-entrepreneurs sur les transactions B2B France.</li>
+          <li><strong>E-reporting obligatoire</strong> (ventes B2C aux particuliers, clients UE/hors UE et données d'encaissement prestations de services).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- E-invoicing vs E-reporting Matrix -->
+    <section class="mt-10">
+      <h2 class="text-xl font-bold text-slate-950">E-invoicing vs E-reporting : quel flux selon vos clients ?</h2>
+      <div class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div class="table-scroll">
+          <table class="w-full min-w-[600px] border-collapse text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+                <th class="px-4 py-3">Type de transaction</th>
+                <th class="px-4 py-3">Dispositif applicable</th>
+                <th class="px-4 py-3">Format transmis</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-700">
+              <tr>
+                <td class="px-4 py-3 font-medium text-slate-950">Vente B2B à une entreprise française (y compris micro-entreprise)</td>
+                <td class="px-4 py-3"><span class="badge-pa">E-invoicing via PA</span></td>
+                <td class="px-4 py-3 font-mono-num text-xs">Factur-X, UBL ou CII (EN 16931)</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-medium text-slate-950">Vente B2C à un client particulier (boutique, chantier, e-commerce)</td>
+                <td class="px-4 py-3"><span class="badge-sc">E-reporting via PA</span></td>
+                <td class="px-4 py-3 text-xs">Données agrégées (Z de caisse / ventes périodiques) ; PDF ou ticket classique au client</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-medium text-slate-950">Vente B2B à un client étranger (UE ou hors UE)</td>
+                <td class="px-4 py-3"><span class="badge-sc">E-reporting via PA</span></td>
+                <td class="px-4 py-3 text-xs">Données de transaction transmises à la DGFiP</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-medium text-slate-950">Marché public / collectivité (B2G)</td>
+                <td class="px-4 py-3"><span class="badge-pa">Chorus Pro (via PA)</span></td>
+                <td class="px-4 py-3 font-mono-num text-xs">Factur-X / UBL / CII routé vers Chorus Pro</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-medium text-slate-950">Actes médicaux/paramédicaux exonérés (art. 261-4-1° CGI) ou dons asso non lucrative</td>
+                <td class="px-4 py-3 text-xs font-semibold text-slate-500">Hors champ réforme</td>
+                <td class="px-4 py-3 text-xs">Aucune émission Factur-X ni e-reporting sur ces opérations exonérées</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Updated 2026 Penalties & New Mentions -->
+    <section class="mt-10 grid gap-6 md:grid-cols-2">
+      <div class="rounded-xl border border-slate-200 bg-white p-6">
+        <h2 class="text-base font-bold text-slate-950">4 nouvelles mentions obligatoires sur facture</h2>
+        <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700">
+          <li>Le numéro <strong>SIREN</strong> de votre client professionnel.</li>
+          <li>L'<strong>adresse de livraison</strong> des biens si elle diffère de l'adresse de facturation.</li>
+          <li>La <strong>catégorie d'opération</strong> (livraison de biens, prestation de services ou opérations mixtes).</li>
+          <li>La mention <strong>« Option pour le paiement de la taxe d'après les débits »</strong> si applicable.</li>
+        </ol>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-6">
+        <h2 class="text-base font-bold text-slate-950">Sanctions fiscales ({SITE.legalCalendar.lawRef})</h2>
+        <ul class="mt-3 space-y-2.5 text-sm text-slate-700">
+          <li>
+            <strong class="font-mono-num text-slate-950">50 €</strong> par facture non émise sous forme électronique conforme, plafonné à <strong class="font-mono-num">15 000 €/an</strong> (<span class="font-mono-num text-xs">CGI, art. 1737 III</span>).
+          </li>
+          <li>
+            <strong class="font-mono-num text-slate-950">500 €</strong> par transmission e-reporting manquante, plafonné à <strong class="font-mono-num">15 000 €/an</strong> (<span class="font-mono-num text-xs">CGI, art. 1788 D</span>).
+          </li>
+          <li>
+            <strong class="font-mono-num text-slate-950">500 €</strong> après mise en demeure de 3 mois sans Plateforme Agréée de réception, puis <strong class="font-mono-num">1 000 €</strong> par trimestre supplémentaire (<span class="font-mono-num text-xs">CGI, art. 1737</span>).
+          </li>
+          <li class="text-xs text-slate-500">
+            Note : les omissions ponctuelles de mentions restent sanctionnées à 15 € par mention (CGI, art. 1737 II, plafonné au quart du montant de la facture).
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="mt-10">
+      <h2 class="text-xl font-bold text-slate-950">Questions fréquentes sur le calendrier 2027</h2>
+      <div class="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+        {faqs.map((f) => (
+          <details class="p-5" open>
+            <summary class="cursor-pointer list-none text-sm font-semibold text-slate-950">{f.q}</summary>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <div class="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blue-200 bg-blue-50/50 p-6">
+      <div>
+        <h2 class="text-base font-bold text-slate-950">Prêt à choisir votre Plateforme Agréée avant septembre 2027 ?</h2>
+        <p class="mt-1 text-xs text-slate-600">Simulez en 4 clics les 3 solutions les moins chères et les plus adaptées à votre métier.</p>
+      </div>
+      <a href="/#simulateur" class="btn-primary text-xs">Lancer le simulateur gratuit →</a>
+    </div>
+  </article>
+</BaseLayout>

@@ -1,0 +1,73 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { SITE } from "../config/site";
+---
+
+<BaseLayout
+  title={`Mentions légales & Confidentialité | ${SITE.brand}`}
+  description="Mentions légales LCEN, hébergement Cloudflare Pages, calcul local sans cookie traceur et limites de responsabilité de Baromètre Factur-X."
+  canonicalPath="/mentions-legales/"
+  activeNav="home"
+>
+  <article class="mx-auto max-w-4xl px-4 pt-6 pb-16 sm:px-6 lg:px-8">
+    <nav aria-label="Fil d'Ariane" class="mb-4 flex items-center gap-1.5 text-xs text-slate-500">
+      <a href="/" class="hover:text-blue-800">Accueil</a>
+      <span>/</span>
+      <span class="font-medium text-slate-900">Mentions légales</span>
+    </nav>
+
+    <h1 class="text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+      Mentions légales &amp; Protection des données
+    </h1>
+
+    <div class="mt-8 space-y-6 text-sm leading-relaxed text-slate-700">
+      <section class="rounded-xl border border-slate-200 bg-white p-6">
+        <h2 class="text-base font-bold text-slate-950">Éditeur du site (LCEN — art. 6 III)</h2>
+        <dl class="mt-3 space-y-2 text-sm">
+          <div>
+            <dt class="inline font-semibold text-slate-900">Nom du service : </dt>
+            <dd class="inline">{SITE.brand} — Comparateur logiciel indépendant dédié aux Plateformes Agréées (PA) Factur-X.</dd>
+          </div>
+          <div>
+            <dt class="inline font-semibold text-slate-900">Éditeur &amp; forme juridique : </dt>
+            <dd class="inline">[PRÉ-PRODUCTION : renseigner raison sociale / nom, forme juridique, capital social si société, numéro SIREN/RCS et adresse du siège avant mise en ligne publique].</dd>
+          </div>
+          <div>
+            <dt class="inline font-semibold text-slate-900">Directeur de la publication &amp; contact : </dt>
+            <dd class="inline">[PRÉ-PRODUCTION : renseigner nom du directeur de publication et adresse e-mail dédiée avant mise en ligne publique].</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="rounded-xl border border-slate-200 bg-white p-6">
+        <h2 class="text-base font-bold text-slate-950">Hébergement</h2>
+        <p class="mt-2">
+          <strong>Cloudflare, Inc.</strong> (service Cloudflare Pages) — 101 Townsend St, San Francisco, CA 94107, États-Unis. Téléphone : +1 (650) 319-8930 · Site : <span class="font-mono-num text-xs">https://www.cloudflare.com</span>.
+        </p>
+      </section>
+
+      <section class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-6">
+        <h2 class="text-base font-bold text-slate-950">Confidentialité, RGPD &amp; zéro cookie traceur</h2>
+        <p class="mt-2">
+          <strong>Calcul 100 % local :</strong> vos choix dans le simulateur (statut, métier, volume, besoins) sont traités exclusivement dans la mémoire locale de votre navigateur. Aucune réponse de simulation, aucun e-mail, ni aucun numéro SIREN n'est collecté ou stocké dans une base de données.
+        </p>
+        <p class="mt-2">
+          <strong>Aucun script ni police tiers :</strong> les polices typographiques sont auto-hébergées avec le site ; aucun appel à Google Fonts, Google Analytics ou régie publicitaire n'est effectué et aucun cookie traceur nécessitant consentement CNIL n'est déposé.
+        </p>
+        <p class="mt-2">
+          <strong>Traitements techniques d'hébergement :</strong> comme tout serveur web, l'hébergeur Cloudflare traite temporairement les journaux techniques de connexion HTTP (adresse IP, horodatage, URL demandée) aux seules fins de sécurité réseau (mitigation DDoS) et de délivrance des pages, sur la base de l'intérêt légitime (art. 6.1.f RGPD). Pour exercer vos droits RGPD (accès, rectification, opposition) ou contacter la CNIL (<span class="font-mono-num text-xs">cnil.fr</span>), adressez votre demande au contact éditeur ci-dessus.
+        </p>
+        <p class="mt-2">
+          <strong>Liens sortants :</strong> en cliquant sur un lien vers un éditeur logiciel, vous quittez {SITE.brand} et naviguez sur le site tiers soumis à sa propre politique de confidentialité et de cookies.
+        </p>
+      </section>
+
+      <section class="rounded-xl border border-slate-200 bg-white p-6">
+        <h2 class="text-base font-bold text-slate-950">Nature de l'information &amp; limites de responsabilité</h2>
+        <p class="mt-2">
+          {SITE.brand} est un comparateur logiciel purement informatif. Il n'est ni intermédiaire en opérations de banque (IOBSP / ORIAS), ni Plateforme Agréée DGFiP, ni cabinet d'expertise comptable. Les tarifs et statuts réglementaires affichés ont été vérifiés le <strong>{SITE.lastVerifiedHuman}</strong> sur les pages publiques des éditeurs et sur <code class="font-mono-num text-xs">impots.gouv.fr</code> ; vérifiez toujours les conditions contractuelles définitives sur le site de l'éditeur avant toute souscription.
+        </p>
+      </section>
+    </div>
+  </article>
+</BaseLayout>

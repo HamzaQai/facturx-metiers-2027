@@ -1,0 +1,156 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { PLATFORMS } from "../data/platforms";
+import { formatEur, formatFrDate } from "../lib/scoring";
+import { getPartnerLink } from "../lib/affiliates";
+import { SITE } from "../config/site";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "Annuaire vérifié des 9 principales solutions Factur-X (PA DGFiP & Solutions Compatibles)",
+  dateModified: SITE.lastVerified,
+  itemListElement: PLATFORMS.map((p, idx) => ({
+    "@type": "ListItem",
+    position: idx + 1,
+    name: `${p.name} — ${p.paStatusLabel}`,
+    url: p.officialPricingUrl,
+  })),
+};
+---
+
+<BaseLayout
+  title={`Annuaire vérifié des Plateformes Agréées (PA) Factur-X 2027 | ${SITE.brand}`}
+  description="Fiches détaillées et tarifs TTC vérifiés le 13 décembre 2026 des 9 principales plateformes Factur-X en France : Tiime, Indy, Qonto, Shine, Pennylane, Abby, Axonaut, Freebe et Henrri."
+  canonicalPath="/plateformes-agreees/"
+  jsonLd={jsonLd}
+  activeNav="plateformes"
+>
+  <div class="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-6 lg:px-8">
+    <nav aria-label="Fil d'Ariane" class="mb-4 flex items-center gap-1.5 text-xs text-slate-500">
+      <a href="/" class="hover:text-blue-800">Accueil</a>
+      <span>/</span>
+      <span class="font-medium text-slate-900">Annuaire des Plateformes Agréées</span>
+    </nav>
+
+    <header class="max-w-4xl">
+      <p class="font-mono-num text-xs font-semibold uppercase tracking-wider text-blue-800">
+        Audit registre DGFiP impots.gouv.fr &amp; tarifs publics · {SITE.lastVerifiedHuman}
+      </p>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+        Les 9 solutions Factur-X analysées (7 PA DGFiP + 2 Solutions Compatibles)
+      </h1>
+      <p class="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
+        Chaque fiche distingue rigoureusement les <strong>Plateformes Agréées (PA)</strong> immatriculées en propre sur la liste officielle <a href={SITE.dgfipOfficialListUrl} target="_blank" rel="noopener noreferrer" class="font-medium text-blue-800 underline">impots.gouv.fr</a> des <strong>Solutions Compatibles (SC)</strong> raccordées à une PA partenaire, avec l'ensemble des paliers tarifaires HT et TTC vérifiés.
+      </p>
+    </header>
+
+    <div class="mt-8 space-y-6">
+      {PLATFORMS.map((p) => {
+        const link = getPartnerLink(p.id, "directory");
+        const entryTier = [...p.tiers].sort((a, b) => a.annualTtc - b.annualTtc)[0];
+        const ctaText =
+          entryTier.annualTtc === 0
+            ? `Démarrer sur ${p.name} — dès 0 €/an →`
+            : `Voir les grilles ${p.name} (dès ${formatEur(entryTier.monthlyHtAnnualBilling)} HT/m) →`;
+        return (
+          <section id={p.id} class="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-6">
+            <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <h2 class="text-xl font-bold text-slate-950">{p.name}</h2>
+                  {p.paStatus === "PA_IMMATRICULEE" ? (
+                    <a
+                      href={SITE.dgfipOfficialListUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="badge-pa no-underline hover:underline"
+                    >
+                      PA immatriculée DGFiP · {formatFrDate(p.dgfipRegistrationDate!)}
+                    </a>
+                  ) : (
+                    <span class="badge-sc">{p.paStatusLabel}</span>
+                  )}
+                </div>
+                <p class="mt-1 text-sm text-slate-600">{p.tagline}</p>
+                <p class="mt-1 font-mono-num text-xs text-slate-500">
+                  {p.dgfipRegistryName
+                    ? `Nom au registre DGFiP : ${p.dgfipRegistryName} · Vérifié le ${SITE.lastVerifiedHuman}`
+                    : `${p.partnerPaNote} · Vérifié le ${SITE.lastVerifiedHuman}`}
+                </p>
+              </div>
+              <div class="flex flex-col items-start gap-1 sm:items-end">
+                <a href={link.href} target="_blank" rel={link.rel} class="btn-primary !min-h-[40px] text-xs">
+                  {ctaText}
+                </a>
+                <span class="text-[11px] text-slate-500">
+                  {link.isAffiliate ? "Lien partenaire (rel=sponsored)" : "Lien direct éditeur"}
+                </span>
+              </div>
+            </div>
+
+            <!-- Verified Pricing Tiers -->
+            <div class="mt-5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                Paliers tarifaires vérifiés (facturation annuelle par défaut)
+              </h3>
+              <div class="mt-2.5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {p.tiers.map((t) => (
+                  <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+                    <div class="text-xs font-bold text-slate-950">{t.name}</div>
+                    <div class="mt-1 font-mono-num text-base font-bold text-slate-950">
+                      {t.annualTtc === 0 ? (
+                        <span class="text-emerald-700">0 € TTC/an</span>
+                      ) : (
+                        <span>{formatEur(t.annualTtc)} <span class="text-[11px] font-normal text-slate-500">TTC/an</span></span>
+                      )}
+                    </div>
+                    <div class="font-mono-num text-[11px] text-slate-500">
+                      {t.annualTtc === 0
+                        ? "0 € HT / mois"
+                        : t.publishedTtc
+                          ? `soit ${formatEur(t.annualTtc / 12)} TTC/mois`
+                          : `${formatEur(t.monthlyHtAnnualBilling)} HT/mois (${formatEur(t.annualHt)} HT/an)`}
+                    </div>
+                    {t.maxInvoicesYear && (
+                      <div class="mt-0.5 text-[10.5px] font-medium text-slate-500">
+                        Jusqu'à {t.maxInvoicesYear.toLocaleString("fr-FR")} factures/an incluses
+                      </div>
+                    )}
+                    <p class="mt-2 text-xs leading-relaxed text-slate-600">{t.highlight}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <!-- Honest Pros & Cons -->
+            <div class="mt-5 grid gap-4 border-t border-slate-100 pt-4 text-xs sm:grid-cols-2">
+              <div>
+                <h3 class="font-bold uppercase tracking-wide text-emerald-800">Points forts vérifiés</h3>
+                <ul class="mt-2 space-y-1.5 text-slate-700">
+                  {p.strengths.map((s) => (
+                    <li class="flex items-start gap-2">
+                      <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true"></span>
+                      <span>{s}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 class="font-bold uppercase tracking-wide text-slate-700">Limites à connaître avant de choisir</h3>
+                <ul class="mt-2 space-y-1.5 text-slate-600">
+                  {p.limitations.map((l) => (
+                    <li class="flex items-start gap-2">
+                      <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400" aria-hidden="true"></span>
+                      <span>{l}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  </div>
+</BaseLayout>

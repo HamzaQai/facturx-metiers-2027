@@ -1,0 +1,135 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Simulator from "../../components/Simulator.astro";
+import { STATUT_GUIDES, type StatutGuide } from "../../data/statuts";
+import { SITE } from "../../config/site";
+
+export function getStaticPaths() {
+  return STATUT_GUIDES.map((guide) => ({
+    params: { slug: guide.slug },
+    props: { guide },
+  }));
+}
+
+interface Props {
+  guide: StatutGuide;
+}
+
+const { guide } = Astro.props;
+const otherStatuts = STATUT_GUIDES.filter((s) => s.slug !== guide.slug);
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Accueil", item: SITE.url },
+      { "@type": "ListItem", position: 2, name: guide.shortName, item: `${SITE.url}/statut/${guide.slug}` },
+    ],
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: guide.faqs.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={`${guide.headline} | ${SITE.brand}`}
+  description={guide.metaDescription}
+  canonicalPath={`/statut/${guide.slug}`}
+  jsonLd={jsonLd}
+  activeNav="metiers"
+>
+  <article class="mx-auto max-w-7xl px-4 pt-6 pb-16 sm:px-6 lg:px-8">
+    <nav aria-label="Fil d'Ariane" class="mb-4 flex items-center gap-1.5 text-xs text-slate-500">
+      <a href="/" class="hover:text-blue-800">Accueil</a>
+      <span>/</span>
+      <span class="font-medium text-slate-900">{guide.name}</span>
+    </nav>
+
+    <header class="max-w-4xl">
+      <p class="font-mono-num text-xs font-semibold uppercase tracking-wider text-blue-800">
+        Guide par forme juridique · Vérifié le {SITE.lastVerifiedHuman}
+      </p>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+        {guide.headline}
+      </h1>
+      <div class="mt-5 rounded-xl border border-blue-200 bg-blue-50/50 p-5">
+        <p class="font-mono-num text-[11px] font-semibold uppercase tracking-wider text-blue-900">L'essentiel à retenir</p>
+        <p class="mt-1.5 text-sm leading-relaxed text-slate-800 sm:text-[15px]">{guide.directAnswer}</p>
+      </div>
+    </header>
+
+    <div class="mt-8">
+      <Simulator
+        initialStatus={guide.statusId}
+        initialSector={guide.defaultSector}
+        initialVolume="1-10"
+        initialNeedsBank={guide.defaultNeedsBank}
+        initialHasAccountant={guide.defaultHasAccountant}
+        placement={`statut-${guide.slug}`}
+      />
+    </div>
+
+    <section class="mt-12 grid gap-6 md:grid-cols-2">
+      <div class="rounded-xl border border-slate-200 bg-white p-6">
+        <h2 class="text-lg font-bold text-slate-950">Obligations clés — {guide.shortName}</h2>
+        <ul class="mt-4 space-y-2.5 text-sm text-slate-700">
+          {guide.keyObligations.map((ob) => (
+            <li class="flex items-start gap-2.5">
+              <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-800" aria-hidden="true"></span>
+              <span>{ob}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="rounded-xl border border-amber-200 bg-amber-50/40 p-6">
+        <h2 class="text-lg font-bold text-slate-950">Pièges fréquents à éviter</h2>
+        <ul class="mt-4 space-y-2.5 text-sm text-slate-700">
+          {guide.commonTraps.map((trap) => (
+            <li class="flex items-start gap-2.5">
+              <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-600" aria-hidden="true"></span>
+              <span>{trap}</span>
+            </li>
+          ))}
+        </ul>
+        <p class="mt-5 border-t border-amber-200/70 pt-4 text-xs leading-relaxed text-slate-800">
+          <strong>Configuration recommandée :</strong> {guide.recommendedSetup}
+        </p>
+      </div>
+    </section>
+
+    <section class="mt-10 max-w-4xl">
+      <h2 class="text-lg font-bold text-slate-950">Questions fréquentes — {guide.shortName}</h2>
+      <div class="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+        {guide.faqs.map((f) => (
+          <details class="p-5" open>
+            <summary class="cursor-pointer list-none text-sm font-semibold text-slate-950">{f.q}</summary>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="mt-10 border-t border-slate-200 pt-8">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Autres statuts juridiques</h2>
+      <div class="mt-3 flex flex-wrap gap-2">
+        {otherStatuts.map((s) => (
+          <a
+            href={`/statut/${s.slug}`}
+            class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 hover:border-blue-300 hover:text-blue-800"
+          >
+            {s.name} →
+          </a>
+        ))}
+      </div>
+    </section>
+  </article>
+</BaseLayout>

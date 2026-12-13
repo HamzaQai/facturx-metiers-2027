@@ -1,0 +1,733 @@
+---
+import {
+  PLATFORMS,
+  type InvoiceVolume,
+  type LegalStatus,
+  type SectorId,
+} from "../data/platforms";
+import {
+  DEFAULT_SIMULATION,
+  SECTOR_LABELS,
+  STATUS_LABELS,
+  STATUS_SHORT_LABELS,
+  VOLUME_LABELS,
+  formatEur,
+  formatFrDate,
+  getLegalCalendarForStatus,
+  simulateRecommendations,
+} from "../lib/scoring";
+import { getPartnerLink } from "../lib/affiliates";
+import { SITE, getDaysUntil2027, safeJsonSerialize } from "../config/site";
+
+export interface Props {
+  initialStatus?: LegalStatus;
+  initialSector?: SectorId;
+  initialVolume?: InvoiceVolume;
+  initialNeedsBank?: boolean;
+  initialHasAccountant?: boolean;
+  placement?: string;
+}
+
+const {
+  initialStatus = DEFAULT_SIMULATION.status,
+  initialSector = DEFAULT_SIMULATION.sector,
+  initialVolume = DEFAULT_SIMULATION.volume,
+  initialNeedsBank = DEFAULT_SIMULATION.needsBank,
+  initialHasAccountant = DEFAULT_SIMULATION.hasAccountant,
+  placement = "home-simulator",
+} = Astro.props;
+
+const initialInput = {
+  status: initialStatus,
+  sector: initialSector,
+  volume: initialVolume,
+  needsBank: initialNeedsBank,
+  hasAccountant: initialHasAccountant,
+};
+
+const initialTop3 = simulateRecommendations(initialInput, 3);
+const initialCalendar = getLegalCalendarForStatus(initialStatus, initialSector);
+const buildDaysLeft = getDaysUntil2027();
+
+const partnerLinksMap = Object.fromEntries(
+  PLATFORMS.map((p) => [p.id, getPartnerLink(p.id, placement)])
+);
+
+// Minimal client payload (platforms catalog is imported directly in TS bundle)
+const clientPayload = {
+  initial: initialInput,
+  partnerLinks: partnerLinksMap,
+  statusLabels: STATUS_LABELS,
+  sectorLabels: SECTOR_LABELS,
+  lastVerified: SITE.lastVerifiedHuman,
+  dgfipUrl: SITE.dgfipOfficialListUrl,
+};
+
+const statusOptions = Object.entries(STATUS_SHORT_LABELS) as [LegalStatus, string][];
+const sectorOptions = Object.entries(SECTOR_LABELS) as [SectorId, string][];
+const volumeOptions = Object.entries(VOLUME_LABELS) as [InvoiceVolume, string][];
+
+function buildCtaLabel(platformName: string, tierName: string, annualTtc: number, monthlyHt: number, publishedTtc: boolean | undefined, isTop1: boolean): string {
+  const shortTier = tierName.split(" (")[0];
+  if (annualTtc === 0) {
+    return isTop1 ? `Démarrer sur ${platformName} ${shortTier} — 0 €/an →` : `Voir ${platformName} ${shortTier} · 0 €/an →`;
+  }
+  const priceTag = publishedTtc ? `${formatEur(annualTtc)} TTC/an` : `${formatEur(monthlyHt)} HT/m`;
+  return isTop1 ? `Découvrir ${platformName} ${shortTier} (${priceTag}) →` : `Voir ${platformName} ${shortTier} · ${priceTag} →`;
+}
+
+function buildScBadgeLabel(platformId: string): string {
+  if (platformId === "freebe") return "Compatible · via Super PDP";
+  return "Compatible · via PA partenaires";
+}
+
+const top1Initial = initialTop3[0];
+const top1Link = partnerLinksMap[top1Initial.platform.id];
+---
+
+<section id="simulateur" class="scroll-mt-20" aria-label="Simulateur interactif Plateforme Agréée Factur-X">
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-6 lg:p-7">
+    <div class="grid gap-6 lg:grid-cols-12 lg:items-start">
+      <!-- LEFT: 4-Click Controls -->
+      <div class="space-y-5 lg:col-span-5">
+        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <p class="font-mono-num text-[11px] font-semibold uppercase tracking-wider text-blue-800">
+              Simulateur 4 clics · Calcul local
+            </p>
+            <h2 class="mt-0.5 text-lg font-bold text-slate-950">Configurez votre profil</h2>
+          </div>
+          <span class="shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600">
+            Zéro email requis
+          </span>
+        </div>
+
+        <!-- Step 1: Legal Status -->
+        <div>
+          <label class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-700">
+            <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 font-mono-num text-[11px] text-white">1</span>
+            Statut juridique
+          </label>
+          <div class="grid grid-cols-2 gap-2" role="group" aria-label="Statut juridique">
+            {statusOptions.map(([val, label]) => (
+              <button
+                type="button"
+                class="seg-btn"
+                data-sim-group="status"
+                data-sim-value={val}
+                aria-pressed={val === initialStatus ? "true" : "false"}
+              >
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <!-- Step 2: Profession / Sector -->
+        <div>
+          <label class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-700">
+            <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 font-mono-num text-[11px] text-white">2</span>
+            Métier / secteur d'activité
+          </label>
+          <div class="grid grid-cols-2 gap-2" role="group" aria-label="Métier ou secteur">
+            {sectorOptions.map(([val, label]) => (
+              <button
+                type="button"
+                class="seg-btn"
+                data-sim-group="sector"
+                data-sim-value={val}
+                aria-pressed={val === initialSector ? "true" : "false"}
+              >
+                <span class="line-clamp-1">{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <!-- Step 3: Volume + Bank + Accountant -->
+        <div class="space-y-4">
+          <div>
+            <label class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-700">
+              <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 font-mono-num text-[11px] text-white">3</span>
+              Volume mensuel de factures
+            </label>
+            <div class="grid grid-cols-3 gap-2" role="group" aria-label="Volume mensuel de factures">
+              {volumeOptions.map(([val]) => (
+                <button
+                  type="button"
+                  class="seg-btn justify-center text-center"
+                  data-sim-group="volume"
+                  data-sim-value={val}
+                  aria-pressed={val === initialVolume ? "true" : "false"}
+                >
+                  {val === "1-10" ? "1–10 / mois" : val === "11-50" ? "11–50 / mois" : "50+ / mois"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <p class="mb-1.5 text-xs font-semibold text-slate-700">Compte pro intégré ?</p>
+              <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Besoin d'un compte pro intégré">
+                <button
+                  type="button"
+                  class="seg-btn justify-center"
+                  data-sim-group="needsBank"
+                  data-sim-value="true"
+                  aria-pressed={initialNeedsBank ? "true" : "false"}
+                >
+                  Oui
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn justify-center"
+                  data-sim-group="needsBank"
+                  data-sim-value="false"
+                  aria-pressed={!initialNeedsBank ? "true" : "false"}
+                >
+                  Non
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <p class="mb-1.5 text-xs font-semibold text-slate-700">Expert-comptable ?</p>
+              <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Présence d'un expert-comptable">
+                <button
+                  type="button"
+                  class="seg-btn justify-center"
+                  data-sim-group="hasAccountant"
+                  data-sim-value="true"
+                  aria-pressed={initialHasAccountant ? "true" : "false"}
+                >
+                  Oui
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn justify-center"
+                  data-sim-group="hasAccountant"
+                  data-sim-value="false"
+                  aria-pressed={!initialHasAccountant ? "true" : "false"}
+                >
+                  Non
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Legal Calendar Card for Chosen Status -->
+        <div id="sim-calendar-box" class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wide text-slate-700">
+              Calendrier légal de votre statut
+            </span>
+            <span class="rounded bg-blue-100 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-blue-900">
+              Émission : <span data-countdown-2027>{buildDaysLeft} jours</span>
+            </span>
+          </div>
+          <dl class="mt-3 space-y-2 text-xs">
+            <div class="flex items-start justify-between gap-2 border-b border-slate-200/70 pb-1.5">
+              <dt class="text-slate-500">Réception factures (PA)</dt>
+              <dd id="sim-cal-reception" class="text-right font-semibold text-emerald-700">{initialCalendar.receptionDate}</dd>
+            </div>
+            <div class="flex items-start justify-between gap-2 border-b border-slate-200/70 pb-1.5">
+              <dt class="text-slate-500">Émission &amp; e-reporting</dt>
+              <dd id="sim-cal-emission" class="text-right font-semibold text-slate-900">{initialCalendar.emissionDate}</dd>
+            </div>
+          </dl>
+          <p id="sim-cal-alert" class="mt-2.5 text-xs leading-relaxed text-slate-600">
+            {initialCalendar.specificAlert}
+          </p>
+        </div>
+      </div>
+
+      <!-- RIGHT: Live Top 3 Results -->
+      <div id="sim-results-anchor" class="scroll-mt-24 lg:col-span-7">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Top 3 recommandé pour votre profil
+            </p>
+            <p id="sim-profile-summary" class="mt-0.5 text-sm font-semibold text-slate-900">
+              {STATUS_LABELS[initialStatus]} · {SECTOR_LABELS[initialSector]} · {VOLUME_LABELS[initialVolume]}
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="sim-share-btn"
+              class="btn-secondary !min-h-[38px] !px-3 !py-1.5 text-xs"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+              <span id="sim-share-label">Partager cette simulation</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mandatory Article D.111-7 Comparator Disclosure ABOVE first offer -->
+        <p class="mb-3.5 rounded-lg border border-slate-200/80 bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-600">
+          Sélection non exhaustive de <strong>9 éditeurs</strong> · Classement par score d'adéquation métier &amp; coût annuel TTC ·
+          Référencement gratuit (les commissions éventuelles à la souscription n'influencent jamais l'ordre).
+          <a href="/methodologie" class="font-medium text-blue-800 underline hover:text-blue-950">Critères &amp; formule →</a>
+        </p>
+
+        <!-- Results Container (SSR rendered + live updated) -->
+        <div id="sim-results-list" class="space-y-3.5" aria-live="polite">
+          {initialTop3.map((rec, idx) => {
+            const link = partnerLinksMap[rec.platform.id];
+            const isTop1 = idx === 0;
+            const ctaText = buildCtaLabel(
+              rec.platform.name,
+              rec.recommendedTier.name,
+              rec.annualCostTtc,
+              rec.monthlyCostHt,
+              rec.recommendedTier.publishedTtc,
+              isTop1
+            );
+            return (
+              <article
+                class:list={[
+                  "rounded-xl border p-4 transition-colors sm:p-5",
+                  isTop1 ? "border-blue-300 bg-blue-50/25" : "border-slate-200 bg-white",
+                ]}
+              >
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span
+                        class:list={[
+                          "inline-flex h-6 items-center rounded-md px-2 font-mono-num text-xs font-bold",
+                          isTop1 ? "bg-blue-800 text-white" : "bg-slate-100 text-slate-700",
+                        ]}
+                      >
+                        #{idx + 1}
+                      </span>
+                      <h3 class="text-base font-bold text-slate-950 sm:text-lg">{rec.platform.name}</h3>
+                      {rec.platform.paStatus === "PA_IMMATRICULEE" ? (
+                        <a
+                          href={SITE.dgfipOfficialListUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Plateforme Agréée (PA) immatriculée par la DGFiP : transmet directement vos factures électroniques et l'e-reporting à l'administration."
+                          class="badge-pa no-underline hover:underline"
+                        >
+                          PA DGFiP · {formatFrDate(rec.platform.dgfipRegistrationDate!)}
+                        </a>
+                      ) : (
+                        <span
+                          title={rec.platform.partnerPaNote ?? "Solution Compatible conforme raccordée à une PA immatriculée."}
+                          class="badge-sc"
+                        >
+                          {buildScBadgeLabel(rec.platform.id)}
+                        </span>
+                      )}
+                    </div>
+                    <p class="mt-1 text-xs font-medium text-slate-600">
+                      Formule recommandée : <strong class="text-slate-900">{rec.recommendedTier.name}</strong> — {rec.badgeLabel}
+                    </p>
+                  </div>
+
+                  <div class="text-left sm:text-right">
+                    <div class="font-mono-num text-xl font-bold tracking-tight text-slate-950">
+                      {rec.annualCostTtc === 0 ? "0 €" : formatEur(rec.annualCostTtc)}
+                      <span class="text-xs font-normal text-slate-500"> TTC/an</span>
+                    </div>
+                    <div class="font-mono-num text-[11px] text-slate-500">
+                      {rec.annualCostTtc === 0
+                        ? "Gratuit · 0 € HT/mois"
+                        : rec.recommendedTier.publishedTtc
+                          ? `soit ${formatEur(rec.annualCostTtc / 12)} TTC/mois`
+                          : `soit ${formatEur(rec.monthlyCostHt)} HT/mois (annuel)`}
+                    </div>
+                    {rec.volumeCapNote && (
+                      <div class="mt-0.5 text-[10.5px] font-medium text-slate-500">{rec.volumeCapNote}</div>
+                    )}
+                  </div>
+                </div>
+
+                <!-- Fit Score Bar -->
+                <div class="mt-3 flex items-center gap-3">
+                  <span class="text-xs font-medium text-slate-500">Adéquation métier</span>
+                  <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      class="h-full rounded-full bg-blue-800"
+                      style={`width: ${rec.score}%`}
+                    ></div>
+                  </div>
+                  <span class="font-mono-num text-xs font-bold text-slate-900">{rec.score}/100</span>
+                </div>
+
+                <!-- Strengths & Honest Limitations -->
+                <div class="mt-3.5 grid gap-3 border-t border-slate-200/70 pt-3 text-xs sm:grid-cols-2">
+                  <div>
+                    <p class="font-semibold text-emerald-800">Points forts pour votre profil</p>
+                    <ul class="mt-1.5 space-y-1 text-slate-700">
+                      {rec.fitReasons.map((reason) => (
+                        <li class="flex items-start gap-1.5">
+                          <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true"></span>
+                          <span>{reason}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <p class="font-semibold text-slate-700">Limites honnêtes</p>
+                    <ul class="mt-1.5 space-y-1 text-slate-600">
+                      {rec.tradeoffs.map((lim) => (
+                        <li class="flex items-start gap-1.5">
+                          <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400" aria-hidden="true"></span>
+                          <span>{lim}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- CTA Row -->
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                  <span class="text-[11px] text-slate-500">
+                    Tarif vérifié le {SITE.lastVerifiedHuman} · {link.isAffiliate ? "Lien partenaire (sans surcoût)" : "Lien direct éditeur"}
+                  </span>
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel={link.rel}
+                    class:list={[
+                      isTop1 ? "btn-primary" : "btn-secondary",
+                      "!min-h-[40px] !px-4 !py-2 text-xs",
+                    ]}
+                  >
+                    {ctaText}
+                  </a>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Mobile Sticky Live #1 Bar (< lg): keeps the top recommendation 1 tap away -->
+<div
+  id="sim-mobile-bar"
+  class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-2.5 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur-sm lg:hidden"
+>
+  <div class="mx-auto flex max-w-lg items-center justify-between gap-3">
+    <div class="min-w-0">
+      <div class="text-[10px] font-semibold uppercase tracking-wider text-blue-800">Recommandation #1</div>
+      <div id="sim-mobile-top1-text" class="truncate text-xs font-bold text-slate-950">
+        {top1Initial.platform.name} {top1Initial.recommendedTier.name.split(" (")[0]} · {top1Initial.annualCostTtc === 0 ? "0 € TTC/an" : `${formatEur(top1Initial.annualCostTtc)} TTC/an`}
+      </div>
+    </div>
+    <div class="flex shrink-0 items-center gap-2">
+      <a
+        href="#sim-results-anchor"
+        class="rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800"
+      >
+        Top 3 ↓
+      </a>
+      <a
+        id="sim-mobile-top1-cta"
+        href={top1Link.href}
+        target="_blank"
+        rel={top1Link.rel}
+        class="btn-primary !min-h-[36px] !px-3 !py-1.5 text-xs"
+      >
+        Voir →
+      </a>
+    </div>
+  </div>
+</div>
+
+<script id="sim-payload" type="application/json" set:html={safeJsonSerialize(clientPayload)} />
+
+<script>
+  import {
+    formatEur,
+    formatFrDate,
+    getLegalCalendarForStatus,
+    simulateRecommendations,
+    type SimulationInput,
+  } from "../lib/scoring";
+  import type { InvoiceVolume, LegalStatus, SectorId } from "../data/platforms";
+  import type { PartnerLinkInfo } from "../lib/affiliates";
+
+  interface ClientPayload {
+    initial: SimulationInput;
+    partnerLinks: Record<string, PartnerLinkInfo>;
+    statusLabels: Record<LegalStatus, string>;
+    sectorLabels: Record<SectorId, string>;
+    lastVerified: string;
+    dgfipUrl: string;
+  }
+
+  const payloadEl = document.getElementById("sim-payload");
+  if (payloadEl && payloadEl.textContent) {
+    const payload = JSON.parse(payloadEl.textContent) as ClientPayload;
+    const state: SimulationInput = { ...payload.initial };
+
+    const validStatuses = new Set<string>(["micro", "ei", "eurl_sasu", "sarl_sas", "liberal", "association"]);
+    const validSectors = new Set<string>(["btp", "it_freelance", "ecommerce", "sante_liberal", "agence_services", "commerce_resto", "immo_lmnp", "archi_inge"]);
+    const validVolumes = new Set<string>(["1-10", "11-50", "50+"]);
+
+    const params = new URLSearchParams(window.location.search);
+    const qStatut = params.get("statut");
+    const qMetier = params.get("metier");
+    const qVolume = params.get("volume");
+    const qBanque = params.get("banque");
+    const qEc = params.get("ec");
+
+    let hasUrlOverride = false;
+    if (qStatut && validStatuses.has(qStatut)) {
+      state.status = qStatut as LegalStatus;
+      hasUrlOverride = true;
+    }
+    if (qMetier && validSectors.has(qMetier)) {
+      state.sector = qMetier as SectorId;
+      hasUrlOverride = true;
+    }
+    if (qVolume && validVolumes.has(qVolume)) {
+      state.volume = qVolume as InvoiceVolume;
+      hasUrlOverride = true;
+    }
+    if (qBanque === "1" || qBanque === "0") {
+      state.needsBank = qBanque === "1";
+      hasUrlOverride = true;
+    }
+    if (qEc === "1" || qEc === "0") {
+      state.hasAccountant = qEc === "1";
+      hasUrlOverride = true;
+    }
+
+    function escapeHtml(str: string): string {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildCleanShareUrl(): string {
+      const clean = new URL(window.location.origin + window.location.pathname);
+      clean.searchParams.set("statut", state.status);
+      clean.searchParams.set("metier", state.sector);
+      clean.searchParams.set("volume", state.volume);
+      clean.searchParams.set("banque", state.needsBank ? "1" : "0");
+      clean.searchParams.set("ec", state.hasAccountant ? "1" : "0");
+      return clean.toString();
+    }
+
+    function buildCtaLabel(platformName: string, tierName: string, annualTtc: number, monthlyHt: number, publishedTtc: boolean | undefined, isTop1: boolean): string {
+      const shortTier = tierName.split(" (")[0];
+      if (annualTtc === 0) {
+        return isTop1 ? `Démarrer sur ${platformName} ${shortTier} — 0 €/an →` : `Voir ${platformName} ${shortTier} · 0 €/an →`;
+      }
+      const priceTag = publishedTtc ? `${formatEur(annualTtc)} TTC/an` : `${formatEur(monthlyHt)} HT/m`;
+      return isTop1 ? `Découvrir ${platformName} ${shortTier} (${priceTag}) →` : `Voir ${platformName} ${shortTier} · ${priceTag} →`;
+    }
+
+    function syncButtons() {
+      document.querySelectorAll<HTMLButtonElement>("[data-sim-group]").forEach((btn) => {
+        const group = btn.dataset.simGroup;
+        const val = btn.dataset.simValue;
+        let active = false;
+        if (group === "status") active = state.status === val;
+        if (group === "sector") active = state.sector === val;
+        if (group === "volume") active = state.volume === val;
+        if (group === "needsBank") active = String(state.needsBank) === val;
+        if (group === "hasAccountant") active = String(state.hasAccountant) === val;
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    }
+
+    function syncUrl() {
+      window.history.replaceState({}, "", buildCleanShareUrl());
+    }
+
+    function render() {
+      syncButtons();
+      const top3 = simulateRecommendations(state, 3);
+      const cal = getLegalCalendarForStatus(state.status, state.sector);
+
+      const volLabel = state.volume === "1-10" ? "1 à 10 factures / mois" : state.volume === "11-50" ? "11 à 50 factures / mois" : "Plus de 50 factures / mois";
+      const summaryEl = document.getElementById("sim-profile-summary");
+      if (summaryEl) {
+        summaryEl.textContent = `${payload.statusLabels[state.status]} · ${payload.sectorLabels[state.sector]} · ${volLabel}`;
+      }
+
+      const recEl = document.getElementById("sim-cal-reception");
+      const emEl = document.getElementById("sim-cal-emission");
+      const alertEl = document.getElementById("sim-cal-alert");
+      if (recEl) recEl.textContent = cal.receptionDate;
+      if (emEl) emEl.textContent = cal.emissionDate;
+      if (alertEl) alertEl.textContent = cal.specificAlert;
+
+      // Update mobile sticky bar
+      if (top3[0]) {
+        const t1 = top3[0];
+        const t1Link = payload.partnerLinks[t1.platform.id];
+        const mText = document.getElementById("sim-mobile-top1-text");
+        const mCta = document.getElementById("sim-mobile-top1-cta") as HTMLAnchorElement | null;
+        if (mText) {
+          const pStr = t1.annualCostTtc === 0 ? "0 € TTC/an" : `${formatEur(t1.annualCostTtc)} TTC/an`;
+          mText.textContent = `${t1.platform.name} ${t1.recommendedTier.name.split(" (")[0]} · ${pStr}`;
+        }
+        if (mCta && t1Link) {
+          mCta.href = t1Link.href;
+          mCta.rel = t1Link.rel;
+        }
+      }
+
+      const listEl = document.getElementById("sim-results-list");
+      if (!listEl) return;
+
+      listEl.innerHTML = top3
+        .map((rec, idx) => {
+          const isTop1 = idx === 0;
+          const link = payload.partnerLinks[rec.platform.id];
+          const badgeHtml =
+            rec.platform.paStatus === "PA_IMMATRICULEE" && rec.platform.dgfipRegistrationDate
+              ? `<a href="${escapeHtml(payload.dgfipUrl)}" target="_blank" rel="noopener noreferrer" title="Plateforme Agréée (PA) immatriculée par la DGFiP" class="badge-pa no-underline hover:underline">PA DGFiP · ${escapeHtml(formatFrDate(rec.platform.dgfipRegistrationDate))}</a>`
+              : `<span title="${escapeHtml(rec.platform.partnerPaNote ?? "Solution Compatible conforme")}" class="badge-sc">${escapeHtml(rec.platform.id === "freebe" ? "Compatible · via Super PDP" : "Compatible · via PA partenaires")}</span>`;
+
+          const priceStr = rec.annualCostTtc === 0 ? "0 €" : formatEur(rec.annualCostTtc);
+          const subPrice =
+            rec.annualCostTtc === 0
+              ? "Gratuit · 0 € HT/mois"
+              : rec.recommendedTier.publishedTtc
+                ? `soit ${formatEur(rec.annualCostTtc / 12)} TTC/mois`
+                : `soit ${formatEur(rec.monthlyCostHt)} HT/mois (annuel)`;
+          const capHtml = rec.volumeCapNote
+            ? `<div class="mt-0.5 text-[10.5px] font-medium text-slate-500">${escapeHtml(rec.volumeCapNote)}</div>`
+            : "";
+
+          const cardClass = isTop1
+            ? "rounded-xl border border-blue-300 bg-blue-50/25 p-4 transition-colors sm:p-5"
+            : "rounded-xl border border-slate-200 bg-white p-4 transition-colors sm:p-5";
+          const rankClass = isTop1
+            ? "inline-flex h-6 items-center rounded-md bg-blue-800 px-2 font-mono-num text-xs font-bold text-white"
+            : "inline-flex h-6 items-center rounded-md bg-slate-100 px-2 font-mono-num text-xs font-bold text-slate-700";
+          const ctaClass = isTop1 ? "btn-primary !min-h-[40px] !px-4 !py-2 text-xs" : "btn-secondary !min-h-[40px] !px-4 !py-2 text-xs";
+          const ctaLabel = buildCtaLabel(
+            rec.platform.name,
+            rec.recommendedTier.name,
+            rec.annualCostTtc,
+            rec.monthlyCostHt,
+            rec.recommendedTier.publishedTtc,
+            isTop1
+          );
+
+          const strengthsHtml = rec.fitReasons
+            .map(
+              (r) =>
+                `<li class="flex items-start gap-1.5"><span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true"></span><span>${escapeHtml(r)}</span></li>`
+            )
+            .join("");
+
+          const tradeoffsHtml = rec.tradeoffs
+            .map(
+              (t) =>
+                `<li class="flex items-start gap-1.5"><span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400" aria-hidden="true"></span><span>${escapeHtml(t)}</span></li>`
+            )
+            .join("");
+
+          return `
+            <article class="${cardClass}">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="${rankClass}">#${idx + 1}</span>
+                    <h3 class="text-base font-bold text-slate-950 sm:text-lg">${escapeHtml(rec.platform.name)}</h3>
+                    ${badgeHtml}
+                  </div>
+                  <p class="mt-1 text-xs font-medium text-slate-600">
+                    Formule recommandée : <strong class="text-slate-900">${escapeHtml(rec.recommendedTier.name)}</strong> — ${escapeHtml(rec.badgeLabel)}
+                  </p>
+                </div>
+                <div class="text-left sm:text-right">
+                  <div class="font-mono-num text-xl font-bold tracking-tight text-slate-950">
+                    ${escapeHtml(priceStr)}<span class="text-xs font-normal text-slate-500"> TTC/an</span>
+                  </div>
+                  <div class="font-mono-num text-[11px] text-slate-500">${escapeHtml(subPrice)}</div>
+                  ${capHtml}
+                </div>
+              </div>
+              <div class="mt-3 flex items-center gap-3">
+                <span class="text-xs font-medium text-slate-500">Adéquation métier</span>
+                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                  <div class="h-full rounded-full bg-blue-800" style="width:${rec.score}%"></div>
+                </div>
+                <span class="font-mono-num text-xs font-bold text-slate-900">${rec.score}/100</span>
+              </div>
+              <div class="mt-3.5 grid gap-3 border-t border-slate-200/70 pt-3 text-xs sm:grid-cols-2">
+                <div>
+                  <p class="font-semibold text-emerald-800">Points forts pour votre profil</p>
+                  <ul class="mt-1.5 space-y-1 text-slate-700">${strengthsHtml}</ul>
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-700">Limites honnêtes</p>
+                  <ul class="mt-1.5 space-y-1 text-slate-600">${tradeoffsHtml}</ul>
+                </div>
+              </div>
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                <span class="text-[11px] text-slate-500">
+                  Tarif vérifié le ${escapeHtml(payload.lastVerified)} · ${link.isAffiliate ? "Lien partenaire (sans surcoût)" : "Lien direct éditeur"}
+                </span>
+                <a href="${escapeHtml(link.href)}" target="_blank" rel="${escapeHtml(link.rel)}" class="${ctaClass}">
+                  ${escapeHtml(ctaLabel)}
+                </a>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    document.querySelectorAll<HTMLButtonElement>("[data-sim-group]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const group = btn.dataset.simGroup;
+        const val = btn.dataset.simValue;
+        if (!group || !val) return;
+        if (group === "status") state.status = val as LegalStatus;
+        if (group === "sector") state.sector = val as SectorId;
+        if (group === "volume") state.volume = val as InvoiceVolume;
+        if (group === "needsBank") state.needsBank = val === "true";
+        if (group === "hasAccountant") state.hasAccountant = val === "true";
+        syncUrl();
+        render();
+      });
+    });
+
+    const shareBtn = document.getElementById("sim-share-btn");
+    const shareLabel = document.getElementById("sim-share-label");
+    if (shareBtn && shareLabel) {
+      shareBtn.addEventListener("click", async () => {
+        const shareUrl = buildCleanShareUrl();
+        window.history.replaceState({}, "", shareUrl);
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          shareLabel.textContent = "Lien copié dans le presse-papiers";
+          setTimeout(() => {
+            shareLabel.textContent = "Partager cette simulation";
+          }, 2200);
+        } catch {
+          shareLabel.textContent = "URL mise à jour dans la barre d'adresse";
+          setTimeout(() => {
+            shareLabel.textContent = "Partager cette simulation";
+          }, 2200);
+        }
+      });
+    }
+
+    if (hasUrlOverride) {
+      render();
+    }
+  }
+</script>
