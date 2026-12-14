@@ -160,6 +160,31 @@ describe("Super Board V3 Scoring Invariants (1 536 combinations) & Dated CGI Leg
                       "Pennylane Starter must never be offered to an association"
                     );
                   }
+                  const joinedTradeoffs = r.tradeoffs.join(" | ");
+                  if (r.recommendedTier.id === "qonto-essential" || r.recommendedTier.id === "qonto-smart") {
+                    assert.ok(
+                      !joinedTradeoffs.includes("à partir du forfait Smart (19"),
+                      `Tier-contradictory Qonto limit on ${r.recommendedTier.id}: ${joinedTradeoffs}`
+                    );
+                  }
+                  if (r.recommendedTier.id === "tiime-smart" || r.recommendedTier.id === "tiime-business") {
+                    assert.ok(
+                      !joinedTradeoffs.includes("plan Initial (9,99"),
+                      `Tier-contradictory Tiime limit on ${r.recommendedTier.id}: ${joinedTradeoffs}`
+                    );
+                  }
+                  if (r.platform.id === "shine" && r.recommendedTier.id !== "shine-free") {
+                    assert.ok(
+                      !joinedTradeoffs.includes("forfait Free plafonne"),
+                      `Tier-contradictory Shine limit on ${r.recommendedTier.id}: ${joinedTradeoffs}`
+                    );
+                  }
+                  if (r.recommendedTier.id === "pennylane-basique") {
+                    assert.ok(
+                      joinedTradeoffs.includes("168") && joinedTradeoffs.includes("84"),
+                      `Pennylane Basique must explicitly clarify 168 EUR Basique vs 84 EUR Starter solo: ${joinedTradeoffs}`
+                    );
+                  }
                 }
                 count++;
               }

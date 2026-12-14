@@ -12,6 +12,7 @@ import {
   simulateRecommendations,
 } from "../../lib/scoring";
 import { getPartnerLink } from "../../lib/affiliates";
+import { getBrandVisual } from "../../lib/brands";
 import { SITE } from "../../config/site";
 
 export function getStaticPaths() {
@@ -154,14 +155,14 @@ const jsonLd = [
         Plateforme Agréée Factur-X 2027 : {metier.title}
       </h1>
 
-      <!-- Mandatory D.111-7 Comparator Disclosure placed BEFORE the first ranked recommendation & CTA -->
-      <p class="mt-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs leading-relaxed text-slate-600">
-        Sélection non exhaustive de <strong>9 éditeurs</strong> · Classement par adéquation métier &amp; coût annuel ({defaultRecoversVat ? "HT" : "TTC"}) · Référencement gratuit, sans influence commerciale.
-        <a href="/methodologie/" class="font-medium text-blue-800 underline">Méthodologie →</a>
+      <!-- Whisper-thin Article D.111-7 caption (zero gray box chrome, stays strictly BEFORE first commercial CTA) -->
+      <p class="mt-2.5 text-xs leading-relaxed text-slate-500">
+        Sélection non exhaustive de 9 éditeurs · Classé par adéquation métier &amp; coût annuel ({defaultRecoversVat ? "HT" : "TTC"}) · Sans biais commercial ·
+        <a href="/methodologie/" class="whitespace-nowrap font-medium text-blue-700 hover:underline">Méthodologie&nbsp;→</a>
       </p>
 
-      <!-- GEO Citation-Ready Direct Answer (100% consistent with live Simulator #1 + high-intent CTA) -->
-      <div class="mt-4 rounded-xl border border-blue-200 bg-blue-50/50 p-4 sm:p-5">
+      <!-- GEO Citation-Ready Direct Answer (crisp white Stripe/Linear card with cobalt accent bar) -->
+      <div class="mt-4 rounded-xl border border-slate-200 border-l-2 border-l-blue-700 bg-[#FAFBFC] p-4 sm:p-5">
         <p class="eyebrow">Synthèse vérifiée · Réforme 2026-2027</p>
         <p class="mt-1.5 text-sm font-medium leading-relaxed text-slate-950 sm:text-[15px]">
           {computedGeoLead}
@@ -169,22 +170,22 @@ const jsonLd = [
         <p class="mt-2 text-sm leading-relaxed text-slate-700">
           {metier.geoDirectAnswer}
         </p>
-        <div class="mt-4 flex flex-wrap items-center gap-3">
+        <div class="mt-4 flex flex-wrap items-center gap-2.5">
           <a
             href={top1Link.href}
             target="_blank"
             rel={top1Link.rel}
             data-out={`${top1.platform.id}:metier-geo-${metier.slug}`}
-            class="btn-primary !min-h-[40px] text-xs"
+            class="btn-primary text-xs"
           >
             {top1.isCustomQuoteVolume
-              ? `Demander un devis ${top1.platform.name} →`
+              ? `Demander un devis ${top1.platform.name}\u00a0→`
               : top1.effectiveAnnualCost === 0
-                ? `Démarrer sur ${top1.platform.name} ${top1.recommendedTier.name.split(" (")[0]} — 0 €/an →`
-                : `Découvrir ${top1.platform.name} ${top1.recommendedTier.name.split(" (")[0]} (${top1PriceStr}) →`}
+                ? `Démarrer sur ${top1.platform.name} · 0 €\u00a0→`
+                : `Voir ${top1.platform.name} · ${top1PriceStr}\u00a0→`}
           </a>
-          <a href="#simulateur" class="btn-secondary !min-h-[40px] text-xs">
-            Ajuster à mon profil ↓
+          <a href="#simulateur" class="btn-secondary text-xs">
+            Ajuster à mon profil&nbsp;↓
           </a>
           <span class="text-xs text-slate-500">
             {top1Link.isAffiliate ? "Lien partenaire (sans surcoût)" : "Lien direct éditeur"}
@@ -266,69 +267,146 @@ const jsonLd = [
         Calculé pour le profil type ({metier.shortTitle} · {STATUS_SHORT_LABELS[metier.defaultStatus]}, base {defaultRecoversVat ? "HT" : "TTC"}) — ajustez le simulateur ci-dessus si vos critères diffèrent.
       </p>
 
-      <div class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div class="table-scroll">
-          <table class="w-full min-w-[760px] border-collapse text-left text-sm">
-            <thead>
-              <tr class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                <th class="px-4 py-3">Rang</th>
-                <th class="px-4 py-3">Plateforme</th>
-                <th class="px-4 py-3">Statut DGFiP</th>
-                <th class="px-4 py-3">Formule adaptée</th>
-                <th class="px-4 py-3">Coût annuel (HT / TTC)</th>
-                <th class="px-4 py-3">Score</th>
-                <th class="px-4 py-3 text-right">Accès</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              {allEligible.map((rec, i) => {
-                const link = getPartnerLink(rec.platform.id, `metier-table-${metier.slug}`);
-                return (
-                  <tr class="hover:bg-slate-50/70">
-                    <td class="font-mono-num px-4 py-3 font-bold text-slate-700">#{i + 1}</td>
-                    <td class="px-4 py-3 font-semibold text-slate-950">{rec.platform.name}</td>
-                    <td class="px-4 py-3">
-                      {rec.platform.paStatus === "PA_IMMATRICULEE" ? (
-                        <span class="badge-pa">PA · <span class="font-mono-num">{formatFrDate(rec.platform.dgfipRegistrationDate!)}</span></span>
-                      ) : (
-                        <span class="badge-sc">{rec.platform.id === "freebe" ? "Via Super PDP" : "Via PA partenaires"}</span>
-                      )}
-                    </td>
-                    <td class="px-4 py-3 text-xs text-slate-700">
-                      {rec.recommendedTier.name}
-                      {rec.volumeCapNote && <div class="text-xs text-slate-500">{rec.volumeCapNote}</div>}
-                    </td>
-                    <td class="font-mono-num px-4 py-3 text-xs font-semibold text-slate-950">
-                      {rec.isCustomQuoteVolume ? (
-                        <span>Sur devis</span>
-                      ) : rec.annualCostTtc === 0 ? (
-                        <span class="text-emerald-700">0 €</span>
-                      ) : (
-                        <span>{formatEur(rec.annualCostHt)} HT · {formatEur(rec.annualCostTtc)} TTC</span>
-                      )}
-                    </td>
-                    <td class="font-mono-num px-4 py-3 font-semibold text-blue-800">{rec.score}/100</td>
-                    <td class="px-4 py-3 text-right">
-                      <a
-                        href={link.href}
-                        target="_blank"
-                        rel={link.rel}
-                        data-out={`${rec.platform.id}:metier-table-${metier.slug}`}
-                        class="text-xs font-semibold text-blue-800 hover:underline"
+      <!-- MOBILE & TABLET (< lg): Responsive ranked cards (zero clipped Accès buttons) -->
+      <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:hidden">
+        {allEligible.map((rec, i) => {
+          const link = getPartnerLink(rec.platform.id, `metier-table-${metier.slug}`);
+          const brand = getBrandVisual(rec.platform.id);
+          return (
+            <article class="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <span
+                      class="monogram"
+                      style={`background-color:${brand.bg};color:${brand.fg};border-color:${brand.border};`}
+                      aria-hidden="true"
+                    >
+                      {brand.initials}
+                    </span>
+                    <div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-mono-num rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700">#{i + 1}</span>
+                        <h3 class="text-sm font-bold text-slate-950">{rec.platform.name}</h3>
+                      </div>
+                      <p class="mt-0.5 text-xs text-slate-600">{rec.recommendedTier.name}</p>
+                    </div>
+                  </div>
+                  <span class="font-mono-num shrink-0 text-xs font-bold text-blue-700">{rec.score}/100</span>
+                </div>
+
+                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
+                  {rec.platform.paStatus === "PA_IMMATRICULEE" ? (
+                    <span class="badge-pa">PA · <span class="font-mono-num">{formatFrDate(rec.platform.dgfipRegistrationDate!)}</span></span>
+                  ) : (
+                    <span class="badge-sc">{rec.platform.id === "freebe" ? "Super PDP" : "PA partenaires"}</span>
+                  )}
+                  <span class="font-mono-num font-bold text-slate-950">
+                    {rec.isCustomQuoteVolume ? (
+                      <span>Sur devis</span>
+                    ) : rec.annualCostTtc === 0 ? (
+                      <span class="text-emerald-700">0 € / an</span>
+                    ) : (
+                      <span>{formatEur(rec.annualCostHt)} HT · {formatEur(rec.annualCostTtc)} TTC</span>
+                    )}
+                  </span>
+                </div>
+              </div>
+
+              <div class="mt-3 pt-1">
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel={link.rel}
+                  data-out={`${rec.platform.id}:metier-table-${metier.slug}`}
+                  class="btn-secondary w-full text-xs"
+                >
+                  {rec.isCustomQuoteVolume
+                    ? `Devis ${rec.platform.name}\u00a0→`
+                    : rec.annualCostTtc === 0
+                      ? `Essayer ${rec.platform.name} · 0 €\u00a0→`
+                      : `Voir ${rec.platform.name} (${formatEur(rec.monthlyCostHt)} HT/m)\u00a0→`}
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <!-- DESKTOP (lg+): Clean full-width architectural table -->
+      <div class="mt-4 hidden overflow-hidden rounded-2xl border border-slate-200 bg-white lg:block">
+        <table class="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 bg-[#FAFBFC] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <th class="px-4 py-3">Rang</th>
+              <th class="px-4 py-3">Plateforme</th>
+              <th class="px-4 py-3">Statut DGFiP</th>
+              <th class="px-4 py-3">Formule adaptée</th>
+              <th class="px-4 py-3">Coût annuel (HT / TTC)</th>
+              <th class="px-4 py-3">Score</th>
+              <th class="px-4 py-3 text-right">Accès</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {allEligible.map((rec, i) => {
+              const link = getPartnerLink(rec.platform.id, `metier-table-${metier.slug}`);
+              const brand = getBrandVisual(rec.platform.id);
+              return (
+                <tr class="transition-colors hover:bg-slate-50/70">
+                  <td class="font-mono-num px-4 py-3 font-bold text-slate-700">#{i + 1}</td>
+                  <td class="px-4 py-3">
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="monogram !h-7 !w-7 !text-[11px]"
+                        style={`background-color:${brand.bg};color:${brand.fg};border-color:${brand.border};`}
+                        aria-hidden="true"
                       >
-                        {rec.isCustomQuoteVolume
-                          ? "Devis →"
-                          : rec.annualCostTtc === 0
-                            ? "Essayer 0 € →"
-                            : `Voir (${formatEur(rec.monthlyCostHt)} HT/m) →`}
-                      </a>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                        {brand.initials}
+                      </span>
+                      <span class="font-semibold text-slate-950">{rec.platform.name}</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3">
+                    {rec.platform.paStatus === "PA_IMMATRICULEE" ? (
+                      <span class="badge-pa">PA · <span class="font-mono-num">{formatFrDate(rec.platform.dgfipRegistrationDate!)}</span></span>
+                    ) : (
+                      <span class="badge-sc">{rec.platform.id === "freebe" ? "Super PDP" : "PA partenaires"}</span>
+                    )}
+                  </td>
+                  <td class="px-4 py-3 text-xs text-slate-700">
+                    {rec.recommendedTier.name}
+                    {rec.volumeCapNote && <div class="text-xs text-slate-500">{rec.volumeCapNote}</div>}
+                  </td>
+                  <td class="font-mono-num px-4 py-3 text-xs font-semibold text-slate-950">
+                    {rec.isCustomQuoteVolume ? (
+                      <span>Sur devis</span>
+                    ) : rec.annualCostTtc === 0 ? (
+                      <span class="text-emerald-700">0 €</span>
+                    ) : (
+                      <span>{formatEur(rec.annualCostHt)} HT · {formatEur(rec.annualCostTtc)} TTC</span>
+                    )}
+                  </td>
+                  <td class="font-mono-num px-4 py-3 font-semibold text-blue-700">{rec.score}/100</td>
+                  <td class="px-4 py-3 text-right">
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel={link.rel}
+                      data-out={`${rec.platform.id}:metier-table-${metier.slug}`}
+                      class="whitespace-nowrap text-xs font-semibold text-blue-700 hover:underline"
+                    >
+                      {rec.isCustomQuoteVolume
+                        ? "Devis\u00a0→"
+                        : rec.annualCostTtc === 0
+                          ? "Essayer · 0 €\u00a0→"
+                          : `Voir (${formatEur(rec.monthlyCostHt)} HT/m)\u00a0→`}
+                    </a>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     </section>
 

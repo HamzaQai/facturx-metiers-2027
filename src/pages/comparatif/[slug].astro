@@ -28,12 +28,12 @@ const otherDuels = COMPARATIFS.filter((c) => c.slug !== duel.slug).slice(0, 4);
 
 const ctaA =
   entryA.annualTtc === 0
-    ? `Démarrer sur ${pA.name} — dès 0 €/an →`
-    : `Découvrir ${pA.name} (dès ${formatEur(entryA.monthlyHtAnnualBilling)} HT/m) →`;
+    ? `Démarrer sur ${pA.name} · 0 €\u00a0→`
+    : `Voir ${pA.name} · dès ${formatEur(entryA.monthlyHtAnnualBilling)} HT/m\u00a0→`;
 const ctaB =
   entryB.annualTtc === 0
-    ? `Démarrer sur ${pB.name} — dès 0 €/an →`
-    : `Découvrir ${pB.name} (dès ${formatEur(entryB.monthlyHtAnnualBilling)} HT/m) →`;
+    ? `Démarrer sur ${pB.name} · 0 €\u00a0→`
+    : `Voir ${pB.name} · dès ${formatEur(entryB.monthlyHtAnnualBilling)} HT/m\u00a0→`;
 
 const jsonLd = [
   {
@@ -86,7 +86,7 @@ const jsonLd = [
       <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
         {duel.title}
       </h1>
-      <div class="mt-5 rounded-xl border border-blue-200 bg-blue-50/50 p-5">
+      <div class="mt-5 rounded-xl border border-slate-200 border-l-2 border-l-blue-700 bg-[#FAFBFC] p-5">
         <p class="eyebrow">Verdict direct</p>
         <p class="mt-1.5 text-sm leading-relaxed text-slate-800 sm:text-[15px]">{duel.directVerdict}</p>
       </div>

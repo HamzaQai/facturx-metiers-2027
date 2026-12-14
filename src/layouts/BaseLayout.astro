@@ -52,30 +52,30 @@ const buildDaysLeft = getDaysUntil2027();
       <script type="application/ld+json" set:html={safeJsonSerialize(schema)} />
     ))}
   </head>
-  <body class="bg-[#F8FAFC] text-[#0B1220] antialiased">
-    <!-- Compact Institutional Data Bar (strict >= 12px floor) -->
-    <div class="border-b border-slate-200 bg-slate-900 text-slate-200">
-      <div class="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-1.5 text-xs sm:px-6 sm:py-2 lg:px-8">
-        <div class="flex items-center gap-x-3">
-          <span class="inline-flex items-center gap-1.5 font-medium text-emerald-400">
-            <span class="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" aria-hidden="true"></span>
-            <span class="sm:hidden">DGFiP {SITE.lastVerified}</span>
+  <body class="bg-white text-[#0A0F1A] antialiased">
+    <!-- Whisper-thin Light Institutional Status Bar (Stripe / Linear restraint) -->
+    <div class="border-b border-slate-200/80 bg-[#FAFAFB] text-slate-600">
+      <div class="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-1.5 text-xs sm:px-6 lg:px-8">
+        <div class="flex items-center gap-x-2.5">
+          <span class="inline-flex items-center gap-1.5 font-medium text-slate-700">
+            <span class="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true"></span>
+            <span class="sm:hidden">DGFiP · {SITE.lastVerified}</span>
             <span class="hidden sm:inline">Registre DGFiP &amp; tarifs vérifiés le {SITE.lastVerifiedHuman}</span>
           </span>
-          <span class="hidden text-slate-600 md:inline">|</span>
-          <span class="hidden text-slate-300 md:inline">Réception PA active (sept. 2026)</span>
+          <span class="hidden text-slate-300 md:inline">·</span>
+          <span class="hidden text-slate-500 md:inline">Réception PA obligatoire en vigueur</span>
         </div>
-        <div class="flex shrink-0 items-center gap-1.5 text-slate-100">
-          <span class="hidden text-slate-400 sm:inline">Émission PME/Micro (1er sept. 2027) :</span>
-          <span class="text-slate-400 sm:hidden">2027 :</span>
-          <span id="global-countdown-days" class="font-mono-num rounded bg-slate-800 px-1.5 py-0.5 font-semibold text-white">J-{buildDaysLeft}</span>
+        <div class="flex shrink-0 items-center gap-1.5">
+          <span class="hidden text-slate-500 sm:inline">Émission PME/Micro (1er sept. 2027) :</span>
+          <span class="text-slate-500 sm:hidden">Émission 2027 :</span>
+          <span id="global-countdown-days" class="font-mono-num rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-900">J-{buildDaysLeft}</span>
         </div>
       </div>
     </div>
 
     <!-- Primary Header -->
-    <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-      <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 sm:py-3 lg:px-8">
+    <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+      <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-8">
         <a href="/" class="flex items-center gap-2.5 text-slate-950 no-underline">
           <svg
             width="28"
@@ -86,22 +86,22 @@ const buildDaysLeft = getDaysUntil2027();
             aria-hidden="true"
             class="shrink-0"
           >
-            <rect width="28" height="28" rx="7" fill="#1E40AF" />
+            <rect width="28" height="28" rx="7" fill="#1D4ED8" />
             <path d="M8 9.5H20M8 14H15.5M8 18.5H13" stroke="white" stroke-width="2" stroke-linecap="round" />
             <path d="M17.5 16.5L19.5 18.5L22.5 14.5" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
           <div class="leading-tight">
-            <span class="block text-sm font-bold tracking-tight text-slate-950 sm:text-base">{SITE.brand}</span>
-            <span class="hidden text-xs font-medium text-slate-500 sm:block">Comparateur indépendant PA · EN 16931</span>
+            <span class="block text-sm font-bold tracking-tight text-slate-950 sm:text-[15px]">{SITE.brand}</span>
+            <span class="hidden text-[11px] font-medium text-slate-500 sm:block">Comparateur indépendant PA · EN 16931</span>
           </div>
         </a>
 
-        <nav aria-label="Navigation principale" class="hidden items-center gap-1 md:flex">
+        <nav aria-label="Navigation principale" class="hidden items-center gap-0.5 md:flex">
           <a
             href="/#simulateur"
             class:list={[
-              "rounded-md px-3 py-2 text-sm font-medium transition-colors",
-              activeNav === "home" ? "bg-blue-50 text-blue-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+              "whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              activeNav === "home" ? "bg-slate-100 text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950",
             ]}
           >
             Simulateur
@@ -109,8 +109,8 @@ const buildDaysLeft = getDaysUntil2027();
           <a
             href="/#metiers"
             class:list={[
-              "rounded-md px-3 py-2 text-sm font-medium transition-colors",
-              activeNav === "metiers" ? "bg-blue-50 text-blue-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+              "whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              activeNav === "metiers" ? "bg-slate-100 text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950",
             ]}
           >
             Métiers (28)
@@ -118,8 +118,8 @@ const buildDaysLeft = getDaysUntil2027();
           <a
             href="/plateformes-agreees/"
             class:list={[
-              "rounded-md px-3 py-2 text-sm font-medium transition-colors",
-              activeNav === "plateformes" ? "bg-blue-50 text-blue-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+              "whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              activeNav === "plateformes" ? "bg-slate-100 text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950",
             ]}
           >
             Annuaire PA (9)
@@ -127,8 +127,8 @@ const buildDaysLeft = getDaysUntil2027();
           <a
             href="/#comparatifs"
             class:list={[
-              "rounded-md px-3 py-2 text-sm font-medium transition-colors",
-              activeNav === "comparatifs" ? "bg-blue-50 text-blue-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+              "whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              activeNav === "comparatifs" ? "bg-slate-100 text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950",
             ]}
           >
             Duels
@@ -136,8 +136,8 @@ const buildDaysLeft = getDaysUntil2027();
           <a
             href="/amende-facture-electronique/"
             class:list={[
-              "rounded-md px-3 py-2 text-sm font-medium transition-colors",
-              activeNav === "amendes" ? "bg-blue-50 text-blue-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+              "whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              activeNav === "amendes" ? "bg-slate-100 text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950",
             ]}
           >
             Amendes
@@ -145,8 +145,8 @@ const buildDaysLeft = getDaysUntil2027();
           <a
             href="/calendrier-2026-2027/"
             class:list={[
-              "rounded-md px-3 py-2 text-sm font-medium transition-colors",
-              activeNav === "calendrier" ? "bg-blue-50 text-blue-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+              "whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              activeNav === "calendrier" ? "bg-slate-100 text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950",
             ]}
           >
             Calendrier
@@ -155,24 +155,24 @@ const buildDaysLeft = getDaysUntil2027();
 
         <div class="flex items-center gap-2">
           {activeNav === "home" ? (
-            <a href="/methodologie/" class="btn-secondary !min-h-[38px] !px-3 !py-1.5 text-xs">
+            <a href="/methodologie/" class="btn-secondary !px-3.5 text-xs">
               Méthodologie
             </a>
           ) : (
-            <a href="/#simulateur" class="btn-primary !min-h-[38px] !px-3.5 !py-1.5 text-xs sm:text-sm">
+            <a href="/#simulateur" class="btn-primary !px-3.5 text-xs sm:text-sm">
               Simuler ma PA
             </a>
           )}
         </div>
       </div>
 
-      <!-- Mobile quick nav strip: fits 390px cleanly at >= 12px -->
-      <nav aria-label="Navigation mobile" class="no-scrollbar flex items-center justify-between gap-0.5 overflow-x-auto border-t border-slate-100 px-3 py-1.5 text-xs md:hidden">
-        <a href="/#simulateur" class="shrink-0 rounded px-2 py-1 font-medium text-slate-700 hover:bg-slate-100">Simulateur</a>
-        <a href="/#metiers" class="shrink-0 rounded px-2 py-1 font-medium text-slate-700 hover:bg-slate-100">Métiers</a>
-        <a href="/plateformes-agreees/" class="shrink-0 rounded px-2 py-1 font-medium text-slate-700 hover:bg-slate-100">PA (9)</a>
-        <a href="/amende-facture-electronique/" class="shrink-0 rounded px-2 py-1 font-medium text-slate-700 hover:bg-slate-100">Amendes</a>
-        <a href="/calendrier-2026-2027/" class="shrink-0 rounded px-2 py-1 font-medium text-slate-700 hover:bg-slate-100">2027</a>
+      <!-- Mobile quick nav strip: >= 44px touch targets, clean single-row fit at 390px -->
+      <nav aria-label="Navigation mobile" class="no-scrollbar flex items-center justify-between gap-1 overflow-x-auto border-t border-slate-100 px-3 text-xs md:hidden">
+        <a href="/#simulateur" class="inline-flex min-h-[44px] shrink-0 items-center px-2 font-medium text-slate-700 hover:text-slate-950">Simulateur</a>
+        <a href="/#metiers" class="inline-flex min-h-[44px] shrink-0 items-center px-2 font-medium text-slate-700 hover:text-slate-950">Métiers</a>
+        <a href="/plateformes-agreees/" class="inline-flex min-h-[44px] shrink-0 items-center px-2 font-medium text-slate-700 hover:text-slate-950">PA (9)</a>
+        <a href="/amende-facture-electronique/" class="inline-flex min-h-[44px] shrink-0 items-center px-2 font-medium text-slate-700 hover:text-slate-950">Amendes</a>
+        <a href="/calendrier-2026-2027/" class="inline-flex min-h-[44px] shrink-0 items-center px-2 font-medium text-slate-700 hover:text-slate-950">2027</a>
       </nav>
     </header>
 

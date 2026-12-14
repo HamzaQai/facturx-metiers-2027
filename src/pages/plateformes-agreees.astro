@@ -3,6 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { PLATFORMS } from "../data/platforms";
 import { formatEur, formatFrDate } from "../lib/scoring";
 import { getPartnerLink } from "../lib/affiliates";
+import { getBrandVisual } from "../lib/brands";
 import { SITE } from "../config/site";
 
 const jsonLd = [
@@ -66,36 +67,46 @@ const jsonLd = [
     <div class="mt-8 space-y-6">
       {PLATFORMS.map((p) => {
         const link = getPartnerLink(p.id, "directory");
+        const brand = getBrandVisual(p.id);
         const entryTier = [...p.tiers].sort((a, b) => a.annualTtc - b.annualTtc)[0];
         const ctaText =
           entryTier.annualTtc === 0
-            ? `Démarrer sur ${p.name} — dès 0 €/an →`
-            : `Voir les grilles ${p.name} (dès ${formatEur(entryTier.monthlyHtAnnualBilling)} HT/m) →`;
+            ? `Démarrer sur ${p.name} · 0 €\u00a0→`
+            : `Voir ${p.name} · dès ${formatEur(entryTier.monthlyHtAnnualBilling)} HT/m\u00a0→`;
         return (
-          <section id={p.id} class="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-6">
+          <section id={p.id} class="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
             <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
-                <div class="flex flex-wrap items-center gap-2.5">
-                  <h2 class="text-xl font-bold text-slate-950">{p.name}</h2>
-                  {p.paStatus === "PA_IMMATRICULEE" ? (
-                    <a
-                      href={SITE.dgfipOfficialListUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="badge-pa no-underline hover:underline"
-                    >
-                      PA immatriculée DGFiP · <span class="font-mono-num">{formatFrDate(p.dgfipRegistrationDate!)}</span>
-                    </a>
-                  ) : (
-                    <span class="badge-sc">{p.paStatusLabel}</span>
-                  )}
+              <div class="flex items-start gap-3">
+                <span
+                  class="monogram mt-0.5"
+                  style={`background-color:${brand.bg};color:${brand.fg};border-color:${brand.border};`}
+                  aria-hidden="true"
+                >
+                  {brand.initials}
+                </span>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-xl font-bold text-slate-950">{p.name}</h2>
+                    {p.paStatus === "PA_IMMATRICULEE" ? (
+                      <a
+                        href={SITE.dgfipOfficialListUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="badge-pa no-underline hover:underline"
+                      >
+                        PA immatriculée DGFiP · <span class="font-mono-num">{formatFrDate(p.dgfipRegistrationDate!)}</span>
+                      </a>
+                    ) : (
+                      <span class="badge-sc">{p.paStatusLabel}</span>
+                    )}
+                  </div>
+                  <p class="mt-1 text-sm text-slate-600">{p.tagline}</p>
+                  <p class="mt-1 text-xs text-slate-500">
+                    {p.dgfipRegistryName
+                      ? `Nom au registre DGFiP : ${p.dgfipRegistryName} · Vérifié le ${SITE.lastVerifiedHuman}`
+                      : `${p.partnerPaNote} · Vérifié le ${SITE.lastVerifiedHuman}`}
+                  </p>
                 </div>
-                <p class="mt-1 text-sm text-slate-600">{p.tagline}</p>
-                <p class="mt-1 text-xs text-slate-500">
-                  {p.dgfipRegistryName
-                    ? `Nom au registre DGFiP : ${p.dgfipRegistryName} · Vérifié le ${SITE.lastVerifiedHuman}`
-                    : `${p.partnerPaNote} · Vérifié le ${SITE.lastVerifiedHuman}`}
-                </p>
               </div>
               <div class="flex flex-col items-start gap-1 sm:items-end">
                 <a
@@ -103,12 +114,12 @@ const jsonLd = [
                   target="_blank"
                   rel={link.rel}
                   data-out={`${p.id}:directory`}
-                  class="btn-primary !min-h-[40px] text-xs"
+                  class="btn-primary text-xs"
                 >
                   {ctaText}
                 </a>
                 <span class="text-xs text-slate-500">
-                  {link.isAffiliate ? "Lien partenaire (rel=sponsored)" : "Lien direct éditeur"}
+                  {link.isAffiliate ? "Lien partenaire (sans surcoût)" : "Lien direct éditeur"}
                 </span>
               </div>
             </div>

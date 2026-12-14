@@ -97,6 +97,237 @@ export const SECTOR_LABELS: Record<SectorId, string> = {
   archi_inge: "Architecture & Ingénierie",
 };
 
+export const SECTOR_SHORT_LABELS: Record<SectorId, string> = {
+  btp: "BTP & Artisans",
+  it_freelance: "IT & Freelance",
+  ecommerce: "E-commerce",
+  sante_liberal: "Santé & Libéral",
+  agence_services: "Agence & Conseil",
+  commerce_resto: "Commerce & Resto",
+  immo_lmnp: "LMNP & SCI",
+  archi_inge: "Archi & Ingénierie",
+};
+
+/**
+ * Tier-conditioned honest limitations:
+ * Never display a lower-tier caveat (e.g. "Smart 19 €" on Qonto Essential 49 €,
+ * "forfait Free 3 virements" on Shine Plus, or "Initial" on Tiime Smart).
+ * Explicitly clarifies Pennylane Starter (84 € HT solo + Compte Pro) vs Basique (168 € HT société).
+ */
+export function buildTierTradeoffs(
+  platform: Platform,
+  tier: PricingTier,
+  input: SimulationInput,
+  isCustomQuoteVolume: boolean
+): string[] {
+  const list: string[] = [];
+
+  if (isCustomQuoteVolume && tier.maxInvoicesYear) {
+    list.push(
+      `Volume > 100/mois au-delà du plafond inclus (${tier.maxInvoicesYear.toLocaleString("fr-FR")} fact./an) : tarif exact sur devis éditeur.`
+    );
+  }
+
+  switch (platform.id) {
+    case "qonto": {
+      if (!tier.includesAccountantCollab) {
+        list.push(
+          "L'accès expert-comptable dédié n'est inclus qu'à partir du forfait Smart (19 € HT/mois)."
+        );
+      } else if (tier.id === "qonto-smart") {
+        list.push(
+          "Mono-utilisateur (multi-utilisateurs dès Essential 49 € HT/m) ; relances auto avancées en option (+12 € HT/m)."
+        );
+      } else if (tier.id === "qonto-essential") {
+        list.push(
+          "Tarif 49 € HT/mois avec engagement annuel (59 € HT/m sans engagement) ; conçu pour équipes et sociétés."
+        );
+      }
+      list.push(
+        "Ne remplace pas un logiciel de production comptable complet (pas de liasse fiscale intégrée)."
+      );
+      break;
+    }
+
+    case "pennylane": {
+      if (tier.id === "pennylane-starter") {
+        list.push(
+          "Starter (84 € HT/an · 7 € HT/m) réservé aux indépendants solo avec Compte Pro Pennylane activé — sinon Basique (168 € HT/an)."
+        );
+        list.push(
+          "Plafonné à 1 200 factures/an incluses (sur devis au-delà) ; aucune formule gratuite permanente."
+        );
+      } else if (tier.id === "pennylane-basique") {
+        list.push(
+          "Starter (84 € HT/an) étant réservé aux indépendants solo avec Compte Pro, ce profil démarre sur Basique (168 € HT/an · 14 € HT/m)."
+        );
+        list.push(
+          "1 accès Gestion inclus et 1 200 factures/an max. (accès additionnels et volumes supérieurs facturés en sus)."
+        );
+      } else {
+        list.push(
+          "Pas de formule gratuite permanente ; 1 accès Gestion de base inclus (accès supplémentaires sur grille PME)."
+        );
+        list.push(
+          "Plafonné à 1 200 factures/an incluses sur la grille standard (tarification volume sur devis au-delà)."
+        );
+      }
+      break;
+    }
+
+    case "tiime": {
+      if (tier.id === "tiime-free") {
+        list.push(
+          "Pas de compte pro ni de synchronisation bancaire sur Free (inclus dès Initial 9,99 € HT/m ou Smart 17,99 € HT/m)."
+        );
+        list.push(
+          input.status === "micro"
+            ? "Déclaration URSSAF micro-entreprise annoncée « Bientôt » sur la grille officielle au 13/12/2026."
+            : "Pas de génération autonome de liasse fiscale (conçu pour travailler avec un expert-comptable)."
+        );
+      } else if (tier.id === "tiime-initial") {
+        list.push(
+          "Le plan Initial (9,99 € HT/mois) impose l'ouverture du compte pro Tiime et ne synchronise pas de banque externe."
+        );
+        list.push(
+          "Pas de génération autonome de liasse fiscale (conçu pour travailler avec un expert-comptable)."
+        );
+      } else if (tier.id === "tiime-smart") {
+        list.push(
+          "Relances impayés automatiques et liens de paiement sur factures réservés au plan Business (24,99 € HT/m)."
+        );
+        list.push(
+          "Pas de génération autonome de liasse fiscale (conçu pour travailler avec un expert-comptable)."
+        );
+      } else {
+        list.push(
+          "Pas de génération autonome de liasse fiscale (conçu pour travailler avec un expert-comptable)."
+        );
+        list.push(
+          "Pas de module CRM ou gestion de stocks intégré (centré facturation, trésorerie et lien cabinet)."
+        );
+      }
+      break;
+    }
+
+    case "shine": {
+      if (tier.id === "shine-free") {
+        list.push(
+          "Le forfait Free plafonne les virements gratuits à 3/mois (0,50 € HT au-delà) et restreint le nombre de clients."
+        );
+        list.push(
+          "Accès expert-comptable et quotas étendus disponibles dès Start (9 € HT/mois)."
+        );
+      } else if (tier.id === "shine-start") {
+        list.push(
+          "30 virements/mois inclus ; relances d'impayés automatiques réservées au palier Plus (20 € HT/mois)."
+        );
+        list.push(
+          "Moins complet que Pennylane ou Axonaut pour la facturation complexe multi-lignes ou chantiers."
+        );
+      } else {
+        list.push(
+          "Ne génère pas de liasse fiscale autonome (exports vers votre expert-comptable)."
+        );
+        list.push(
+          "Moins poussé qu'un ERP/CRM pour le suivi de projets, stocks ou chantiers complexes."
+        );
+      }
+      break;
+    }
+
+    case "indy": {
+      list.push(
+        "Le compte pro intégré (via Swan) n'accepte ni dépôt d'espèces ni encaissement de chèques."
+      );
+      if (tier.id === "indy-essentiel") {
+        list.push(
+          "Relances auto (Plus 9 € HT/m) et déclarations fiscales (Autonomie) en option ; moins orienté cabinet externe."
+        );
+      } else {
+        list.push(
+          "Pensé pour l'autonomie fiscale : moins orienté collaboration cabinet traditionnel que Tiime ou Pennylane."
+        );
+      }
+      break;
+    }
+
+    case "abby": {
+      if (tier.id === "abby-basique") {
+        list.push(
+          "Offre Basique (0 €) centrée sur la franchise de TVA : API URSSAF dès Start (9 € HT/m) et compte pro dès Plus (15 € HT/m)."
+        );
+        list.push(
+          "Écosystème d'experts-comptables plus restreint que Tiime ou Pennylane."
+        );
+      } else if (tier.id === "abby-start") {
+        list.push(
+          "Compte pro intégré (IBAN FR + carte) et relances automatiques disponibles à partir de Plus (15 € HT/mois)."
+        );
+        list.push(
+          "Écosystème d'experts-comptables plus restreint que Tiime ou Pennylane."
+        );
+      } else {
+        list.push(
+          "Écosystème d'experts-comptables plus réduit que Tiime ou Pennylane pour les sociétés (SARL/SAS)."
+        );
+        list.push(
+          "Tarif mensuel affiché (remise annuelle jusqu'à -20 % selon formule sur abby.fr)."
+        );
+      }
+      break;
+    }
+
+    case "axonaut": {
+      list.push(
+        "Ticket d'entrée élevé (77,60 € HT/m sur 1 an, 97 € sans engagement) — inadapté aux petits volumes solo."
+      );
+      list.push(
+        "Facturation par utilisateur (coût cumulé pour une équipe) ; aucune offre gratuite permanente."
+      );
+      break;
+    }
+
+    case "freebe": {
+      list.push(
+        "Solution Compatible uniquement (non PA directe : transite via la PA immatriculée Super PDP)."
+      );
+      if (tier.id === "freebe-societe") {
+        list.push(
+          "En société (37,50 € HT/m), plus cher que Tiime Smart ou Pennylane Essentiel sans inclure de compte pro."
+        );
+      } else {
+        list.push(
+          "Pas de compte bancaire professionnel intégré ni de formule gratuite permanente (essai 30 jours)."
+        );
+      }
+      break;
+    }
+
+    case "henrri": {
+      if (tier.id === "henrri-pro") {
+        list.push(
+          "Solution Compatible (via PA partenaires) ; mention « Henrri » sur factures gratuites (retirée dès Expert 5 € HT/m)."
+        );
+      } else {
+        list.push(
+          "Solution Compatible uniquement (non PA directe : transite via PA partenaires Pennylane, Cegid ou ACD)."
+        );
+      }
+      list.push(
+        "Pas de compte pro bancaire ni de déclarations fiscales automatisées."
+      );
+      break;
+    }
+
+    default: {
+      list.push(...platform.limitations.slice(0, 2));
+    }
+  }
+
+  return list.slice(0, 2);
+}
+
 export const VOLUME_LABELS: Record<InvoiceVolume, string> = {
   "1-10": "1 à 10 factures / mois",
   "11-50": "11 à 50 factures / mois",
@@ -312,16 +543,7 @@ export function scorePlatform(platform: Platform, input: SimulationInput): Score
     fitReasons.push("Forte autonomie comptable et fiscale (déclarations & suivi seuils).");
   }
 
-  const tradeoffs = [...platform.limitations.slice(0, 2)];
-  if (isCustomQuoteVolume && tier.maxInvoicesYear) {
-    tradeoffs.unshift(
-      `Votre volume (> 100/mois) dépasse le plafond de ${tier.maxInvoicesYear.toLocaleString("fr-FR")} factures/an : tarif exact sur devis éditeur.`
-    );
-  } else if (tier.id === "pennylane-starter" && !input.needsBank) {
-    tradeoffs.unshift(
-      "Activation du Compte Pro Pennylane requise sur Starter (7 € HT/m) ; sans compte pro, bascule vers Basique (14 € HT/m)."
-    );
-  }
+  const tradeoffs = buildTierTradeoffs(platform, tier, input, isCustomQuoteVolume);
 
   let badgeLabel = "Recommandé";
   if (isCustomQuoteVolume) {
