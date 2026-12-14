@@ -36,6 +36,15 @@
     --chart-rem: #bfdbfe;
     --surface-info: rgba(239, 246, 255, 0.5);
     --surface-ok: rgba(236, 253, 245, 0.5);
+    --surface-warning: rgba(255, 251, 235, 0.72);
+    --surface-danger: rgba(254, 242, 242, 0.72);
+    --border-info: rgba(147, 197, 253, 0.72);
+    --border-ok: rgba(167, 243, 208, 0.85);
+    --border-warning: rgba(253, 230, 138, 0.9);
+    --border-danger: rgba(254, 202, 202, 0.9);
+    --ink-warning: #92400e;
+    --ink-danger: #991b1b;
+    --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   html.dark {
@@ -72,6 +81,14 @@
     --chart-rem: rgba(59, 130, 246, 0.35);
     --surface-info: rgba(59, 130, 246, 0.14);
     --surface-ok: rgba(16, 185, 129, 0.13);
+    --surface-warning: rgba(245, 158, 11, 0.14);
+    --surface-danger: rgba(239, 68, 68, 0.15);
+    --border-info: rgba(59, 130, 246, 0.42);
+    --border-ok: rgba(52, 211, 153, 0.34);
+    --border-warning: rgba(251, 191, 36, 0.35);
+    --border-danger: rgba(248, 113, 113, 0.38);
+    --ink-warning: #fbbf24;
+    --ink-danger: #f87171;
   }
 
   html {
@@ -825,6 +842,55 @@ html.dark textarea {
     color: #0f172a !important;
     min-height: 24px !important;
     padding: 3px 8px !important;
+  }
+
+  #sim-copy-memo-btn {
+    display: none !important;
+  }
+}
+
+/* Semantic Status Callout Surfaces (Light + Obsidian Dark parity, zero bricolage) */
+.surface-tone-info {
+  background-color: var(--surface-info);
+  border-color: var(--border-info);
+}
+
+.surface-tone-ok {
+  background-color: var(--surface-ok);
+  border-color: var(--border-ok);
+}
+
+.surface-tone-warning {
+  background-color: var(--surface-warning);
+  border-color: var(--border-warning);
+}
+
+.surface-tone-danger {
+  background-color: var(--surface-danger);
+  border-color: var(--border-danger);
+}
+
+@layer components {
+  .tco-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-hairline);
+    background-color: var(--surface-tray);
+    color: var(--ink-secondary);
+    padding: 0.12rem 0.45rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: border-color 140ms var(--ease-snap), color 140ms var(--ease-snap);
+  }
+
+  .tco-chip:hover {
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
   }
 }
 

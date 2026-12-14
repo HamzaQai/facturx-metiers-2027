@@ -24,9 +24,12 @@ import {
   estimatePenaltyExposure,
   normalizeVolume,
   buildVolumeCostCurve,
+  buildTco3YearProjection,
+  buildExecutiveMemoText,
   getTimelineProgress,
   getOfferMicroCopy,
 } from "../src/lib/scoring.ts";
+import { renderTco3YearSvg } from "../src/lib/charts.ts";
 import { handlePartnerRedirect } from "../src/lib/go-redirect.js";
 import fs from "node:fs";
 import { SITE, getPenaltyScheduleForDate, safeJsonSerialize } from "../src/config/site.ts";
@@ -452,7 +455,7 @@ describe("Super Board V3 Scoring Invariants (1 536 combinations) & Dated CGI Leg
     assert.ok(abbyRec);
     const abbyCopy = getOfferMicroCopy(abbyRec, false, true, "micro");
     assert.ok(abbyCopy.ctaDesktop.includes("Ouvrir Abby gratuit (0 € · URSSAF)"));
-    assert.ok(abbyCopy.frictionReducer.includes("Sans CB"));
+    assert.ok(abbyCopy.frictionReducer.toLowerCase().includes("sans cb"));
 
     const abbySarlCopy = getOfferMicroCopy(abbyRec, true, true, "sarl_sas");
     assert.ok(abbySarlCopy.ctaDesktop.includes("Ouvrir Abby gratuit (0 € · PA)"));
@@ -471,5 +474,124 @@ describe("Super Board V3 Scoring Invariants (1 536 combinations) & Dated CGI Leg
     assert.ok(axoCopy.ctaDesktop.includes("Essai gratuit 15j Axonaut"));
     assert.ok(axoCopy.consolidationBadge?.includes("CRM + Devis + Facturation + PA"));
     assert.ok(axoCopy.frictionReducer.includes("15 jours"));
+
+    // Qonto LIVE Affilae af=3725 non-regression & tier-accurate high-trust micro-copy
+    const qontoLink = getPartnerLink("qonto", "home-simulator", { status: "sarl_sas", sector: "ecommerce" });
+    assert.equal(qontoLink.isAffiliate, true);
+    assert.equal(qontoLink.rel, "sponsored noopener noreferrer");
+    assert.ok(qontoLink.href.includes("af=3725"), "Qonto Affilae af=3725 must stay intact");
+    assert.ok(qontoLink.goHref.startsWith("/go/qonto?"));
+
+    const qontoSmartRec = scorePlatform(PLATFORM_MAP["qonto"], {
+      status: "eurl_sasu",
+      sector: "it_freelance",
+      volume: "11-50",
+      needsBank: true,
+      hasAccountant: true,
+      recoversVat: true,
+    });
+    assert.ok(qontoSmartRec);
+    const qontoSmartCopy = getOfferMicroCopy(qontoSmartRec, true, true, "eurl_sasu");
+    assert.ok(qontoSmartCopy.ctaDesktop.includes("30j offerts"));
+    assert.ok(qontoSmartCopy.frictionReducer.includes("accès comptable"));
+  });
+
+  it("computes verified 3-year TCO projections (exact cent parity HT/TTC, zero price guarantee claim) and CEO/Accountant brief", () => {
+    // Claude P0-2 decisive check: zero "garanti" pricing promise in scoring.ts
+    const scoringSrc = fs.readFileSync("src/lib/scoring.ts", "utf-8");
+    assert.ok(!/garanti/i.test(scoringSrc), "src/lib/scoring.ts must not promise third-party price guarantees");
+
+    const microInput = {
+      status: "micro" as LegalStatus,
+      sector: "btp" as SectorId,
+      volume: "1-10" as InvoiceVolume,
+      needsBank: false,
+      hasAccountant: false,
+      recoversVat: false,
+    };
+    // Default mode MUST be "stable" (Périmètre constant)
+    const tcoDefault = buildTco3YearProjection(microInput);
+    assert.equal(tcoDefault.mode, "stable");
+    assert.equal(tcoDefault.rows.length, 3);
+    assert.equal(tcoDefault.rows[0].total3Years, 0);
+    assert.equal(tcoDefault.rows[1].total3Years, 0);
+    assert.equal(tcoDefault.rows[2].total3Years, 0);
+
+    // Evolution mode exposes documented Shine Free -> Start step-up while keeping Indy Essentiel at 0 EUR
+    const tcoEvo = buildTco3YearProjection(microInput, undefined, "evolution");
+    const shineEvo = tcoEvo.rows.find((r) => r.platformId === "shine");
+    const indyEvo = tcoEvo.rows.find((r) => r.platformId === "indy");
+    assert.ok(shineEvo && shineEvo.year1Cost === 0 && shineEvo.year2Cost === 129.6 && shineEvo.total3Years === 259.2);
+    assert.ok(indyEvo && indyEvo.total3Years === 0 && indyEvo.deltaTag === "0 € à tarif public constant");
+
+    // Codex + Claude P0-1 decisive test: Axonaut 36-month commitment applies 58.20 EUR HT/mo across ALL 3 years
+    // AND exact cent equality: total3Years + monthlyNoCommit3YearExtra === 36 * monthlyNoCommit in BOTH HT & TTC!
+    for (const recoversVat of [true, false]) {
+      const sarlInput = {
+        status: "sarl_sas" as LegalStatus,
+        sector: "btp" as SectorId,
+        volume: "11-50" as InvoiceVolume,
+        needsBank: false,
+        hasAccountant: true,
+        recoversVat,
+      };
+      const axoRec = scorePlatform(PLATFORM_MAP["axonaut"], sarlInput);
+      assert.ok(axoRec);
+      const vatMult = recoversVat ? 1 : 1.2;
+      const expected36mNoCommit = Math.round(97 * 36 * vatMult * 100) / 100; // 3492.00 HT / 4190.40 TTC
+
+      const axoStable = buildTco3YearProjection(sarlInput, [axoRec], "stable").rows[0];
+      assert.equal(axoStable.year1Cost, Math.round(931.2 * vatMult * 100) / 100);
+      assert.equal(axoStable.total3Years, Math.round(931.2 * 3 * vatMult * 100) / 100);
+      assert.equal(
+        Math.round((axoStable.total3Years + (axoStable.monthlyNoCommit3YearExtra ?? 0)) * 100) / 100,
+        expected36mNoCommit
+      );
+
+      const axoEvo = buildTco3YearProjection(sarlInput, [axoRec], "evolution").rows[0];
+      const expected3yAnnual = Math.round(58.2 * 12 * vatMult * 100) / 100;
+      const expected3yTotal = Math.round(expected3yAnnual * 3 * 100) / 100; // 2095.20 HT / 2514.24 TTC
+      assert.equal(axoEvo.year1Cost, expected3yAnnual);
+      assert.equal(axoEvo.year2Cost, expected3yAnnual);
+      assert.equal(axoEvo.year3Cost, expected3yAnnual);
+      assert.equal(axoEvo.total3Years, expected3yTotal);
+      assert.equal(
+        Math.round((axoEvo.total3Years + (axoEvo.monthlyNoCommit3YearExtra ?? 0)) * 100) / 100,
+        expected36mNoCommit
+      );
+      assert.ok(axoEvo.consolidationTags.includes("CRM + Devis + Projets"));
+    }
+
+    // TCO SVG renders cleanly without script leaks
+    const svg = renderTco3YearSvg(tcoEvo);
+    assert.ok(svg.startsWith("<svg") && svg.includes("An 1") && svg.includes("An 3"));
+    assert.ok(!svg.includes("<script"));
+
+    // Codex P1 decisive test: exact parity between screen TCO mode and copied executive brief in BOTH stable & evolution modes
+    const top3 = simulateRecommendations(microInput, 3);
+    const memoStable = buildExecutiveMemoText(
+      microInput,
+      top3,
+      "https://barometre-facturx.com/#statut=micro&metier=btp",
+      "Excel (Migration)",
+      "stable",
+      "13 décembre 2026"
+    );
+    assert.ok(memoStable.includes("Tarifs publics relevés le 13 décembre 2026"));
+    assert.ok(memoStable.includes("périmètre constant"));
+    assert.ok(memoStable.includes(`TCO 3 ans : 0\u00a0€ TTC`) || memoStable.includes("TCO 3 ans : 0 € TTC"));
+    assert.ok(!memoStable.includes("259,20"), "Stable memo must NOT leak evolution mode figures");
+    assert.ok(memoStable.includes("SIREN 943 851 030"));
+
+    const memoEvo = buildExecutiveMemoText(
+      microInput,
+      top3,
+      "https://barometre-facturx.com/#statut=micro&metier=btp&tco=evolution",
+      null,
+      "evolution",
+      "13 décembre 2026"
+    );
+    assert.ok(memoEvo.includes("259,20") && memoEvo.includes("TTC"), "Evolution memo must match evolution screen figures to the cent");
+    assert.ok(memoEvo.includes("&tco=evolution"));
   });
 });

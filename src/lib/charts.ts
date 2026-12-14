@@ -2,6 +2,7 @@ import {
   formatEur,
   type VolumeCostCurveData,
   type TimelineProgressInfo,
+  type Tco3YearProjection,
 } from "./scoring.ts";
 import { getBrandVisual } from "./brands.ts";
 
@@ -192,5 +193,109 @@ export function renderLegalTimelineSvg(info: TimelineProgressInfo): string {
     <circle cx="${endX}" cy="${trackY}" r="3.2" fill="var(--accent-primary)"/>
     <text x="${endX + 16}" y="79" text-anchor="end" fill="var(--accent-primary)" font-size="11" font-weight="700" font-family="Inter Variable, Inter, sans-serif">1er sept. 2027</text>
     <text x="${endX + 16}" y="94" text-anchor="end" fill="var(--chart-strong)" font-size="10.5" font-weight="600" font-family="Inter Variable, Inter, sans-serif">Émission PME &amp; Micro</text>
+  </svg>`;
+}
+
+/**
+ * Pure deterministic Ramp / Stripe-style 3-Year TCO Stacked Bar SVG (Year 1 vs Years 2–3).
+ * Exposes step-ups and 3-year discounts visually with zero JS charting dependency and full Dark/Light token support.
+ */
+export function renderTco3YearSvg(data: Tco3YearProjection): string {
+  const W = 580;
+  const rowH = 58;
+  const padT = 26;
+  const padB = 18;
+  const H = padT + Math.max(1, data.rows.length) * rowH + padB;
+  const labelW = 112;
+  const rightPad = 118;
+  const trackW = W - labelW - rightPad;
+
+  const headerLegend = `
+    <g font-family="Inter Variable, Inter, sans-serif" font-size="10" font-weight="600" fill="var(--chart-text)">
+      <text x="${labelW}" y="14">Coût cumulé 36 mois (${escapeXml(data.unitLabel)})</text>
+      <rect x="${W - 216}" y="5" width="9" height="9" rx="2.5" fill="var(--accent-primary)" fill-opacity="0.92"/>
+      <text x="${W - 203}" y="13">An 1</text>
+      <rect x="${W - 166}" y="5" width="9" height="9" rx="2.5" fill="var(--accent-primary)" fill-opacity="0.52"/>
+      <text x="${W - 153}" y="13">An 2</text>
+      <rect x="${W - 116}" y="5" width="9" height="9" rx="2.5" fill="var(--accent-primary)" fill-opacity="0.28"/>
+      <text x="${W - 103}" y="13">An 3</text>
+    </g>
+  `;
+
+  const rowsSvg = data.rows
+    .map((row, idx) => {
+      const y = padT + idx * rowH;
+      const barY = y + 12;
+      const barH = 22;
+      const brand = getBrandVisual(row.platformId);
+      const baseColor = idx === 0 ? brand.accent : idx === 1 ? brand.accent : "#64748B";
+      const safeMax = Math.max(1, data.max3YearTotal);
+
+      let barContent = "";
+      if (row.total3Years === 0 && !row.isCustomQuote) {
+        barContent = `
+          <rect x="${labelW}" y="${barY}" width="${trackW}" height="${barH}" rx="6" fill="var(--chart-grid)"/>
+          <rect x="${labelW}" y="${barY}" width="18" height="${barH}" rx="6" fill="#10B981"/>
+          <text x="${labelW + 26}" y="${barY + 14.5}" fill="var(--verified-ink)" font-size="10.5" font-weight="700" font-family="Inter Variable, Inter, sans-serif">0 € sur 36 mois</text>
+        `;
+      } else {
+        const w1 = Math.max(0, (row.year1Cost / safeMax) * trackW);
+        const w2 = Math.max(0, (row.year2Cost / safeMax) * trackW);
+        const w3 = Math.max(0, (row.year3Cost / safeMax) * trackW);
+        const totalW = Math.min(trackW, w1 + w2 + w3);
+        const x2 = labelW + w1;
+        const x3 = labelW + w1 + w2;
+
+        const seg1 =
+          w1 > 0.5
+            ? `<rect x="${labelW.toFixed(1)}" y="${barY}" width="${Math.max(4, w1 - 1).toFixed(1)}" height="${barH}" rx="4" fill="${baseColor}" fill-opacity="0.92"/>`
+            : "";
+        const seg2 =
+          w2 > 0.5
+            ? `<rect x="${(x2 + 1).toFixed(1)}" y="${barY}" width="${Math.max(4, w2 - 1).toFixed(1)}" height="${barH}" rx="3" fill="${baseColor}" fill-opacity="0.56"/>`
+            : "";
+        const seg3 =
+          w3 > 0.5
+            ? `<rect x="${(x3 + 1).toFixed(1)}" y="${barY}" width="${Math.max(4, w3 - 1).toFixed(1)}" height="${barH}" rx="4" fill="${baseColor}" fill-opacity="0.32"/>`
+            : "";
+
+        const inlineTag =
+          totalW < trackW - 115
+            ? `<text x="${(labelW + totalW + 8).toFixed(1)}" y="${barY + 14.5}" fill="var(--chart-text)" font-size="9.5" font-weight="600" font-family="JetBrains Mono Variable, monospace">${escapeXml(
+                row.year1Cost === row.year2Cost
+                  ? `3× ${formatEur(row.year1Cost)}`
+                  : `${formatEur(row.year1Cost)} → ${formatEur(row.year2Cost)}/an`
+              )}</text>`
+            : "";
+
+        barContent = `
+          <rect x="${labelW}" y="${barY}" width="${trackW}" height="${barH}" rx="6" fill="var(--chart-grid)"/>
+          ${seg1}${seg2}${seg3}${inlineTag}
+        `;
+      }
+
+      const totalLabel = row.isCustomQuote
+        ? "Sur devis"
+        : row.total3Years === 0
+          ? "0 €"
+          : formatEur(row.total3Years);
+      const totalColor =
+        row.total3Years === 0 && !row.isCustomQuote ? "var(--verified-ink)" : "var(--chart-strong)";
+
+      return `
+        <g>
+          <text x="6" y="${barY + 10}" fill="var(--chart-strong)" font-size="11.5" font-weight="700" font-family="Inter Variable, Inter, sans-serif">#${row.rank} ${escapeXml(row.platformName)}</text>
+          <text x="6" y="${barY + 23}" fill="var(--chart-text)" font-size="9.5" font-weight="500" font-family="Inter Variable, Inter, sans-serif">${escapeXml(row.tierName.slice(0, 17))}</text>
+          ${barContent}
+          <text x="${W - 6}" y="${barY + 11}" text-anchor="end" fill="${totalColor}" font-size="12" font-weight="700" font-family="JetBrains Mono Variable, monospace">${escapeXml(totalLabel)}</text>
+          <text x="${W - 6}" y="${barY + 23.5}" text-anchor="end" fill="var(--chart-text)" font-size="9.2" font-weight="600" font-family="Inter Variable, Inter, sans-serif">${escapeXml(row.deltaTag)}</text>
+        </g>
+      `;
+    })
+    .join("");
+
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" class="block h-auto w-full select-none" role="img" aria-label="Projection TCO cumulé sur 3 ans (${escapeXml(data.unitLabel)}) pour le Top 3">
+    ${headerLegend}
+    ${rowsSvg}
   </svg>`;
 }

@@ -818,6 +818,312 @@ export function getTimelineProgress(now: Date = new Date()): TimelineProgressInf
   return { percentElapsed, daysUntil2027, todayHumanFr };
 }
 
+export type TcoScenarioMode = "stable" | "evolution";
+
+export interface TcoPlatformRow {
+  rank: number;
+  platformId: string;
+  platformName: string;
+  tierName: string;
+  year1Cost: number;
+  year2Cost: number;
+  year3Cost: number;
+  total3Years: number;
+  isCustomQuote: boolean;
+  /** Delta label comparing Year 2–3 vs Year 1 (e.g. "0 € à tarif public constant", "×2 en An 2–3", "-25 % (engagement 36 mois)") */
+  deltaTag: string;
+  deltaTone: "emerald" | "amber" | "blue" | "slate";
+  /** Factual 1-line explanation grounded strictly in verified public tiers */
+  stepNote: string;
+  /** Extra cost over 36 months if paying monthly without annual commitment (null if not published/0) */
+  monthlyNoCommit3YearExtra: number | null;
+  /** Included consolidated modules (strictly from verified tier flags) */
+  consolidationTags: string[];
+  /** Transparent market range label of separate tools replaced (null if standalone PA) */
+  consolidationNote: string | null;
+}
+
+export interface Tco3YearProjection {
+  mode: TcoScenarioMode;
+  recoversVat: boolean;
+  unitLabel: string;
+  max3YearTotal: number;
+  rows: TcoPlatformRow[];
+}
+
+function roundMoney(v: number): number {
+  return Math.round(v * 100) / 100;
+}
+
+function tierEffectiveAnnual(tier: PricingTier, recoversVat: boolean): number {
+  return recoversVat ? tier.annualHt : tier.annualTtc;
+}
+
+/**
+ * Pure deterministic 3-Year TCO Projection (Year 1 vs Years 2–3) strictly from verified Phase-0 tariffs.
+ * Exposes real documented step-ups (e.g. Shine Free 3-transfer cap, Pennylane Starter->Basique x2,
+ * Abby API URSSAF, Qonto Smart accountant access, Axonaut -25% 3-year rate) & consolidation scope.
+ * Never alters Art. D.111-7 ranking scores.
+ */
+export function buildTco3YearProjection(
+  input: SimulationInput,
+  top3Override?: ScoredRecommendation[],
+  mode: TcoScenarioMode = "stable"
+): Tco3YearProjection {
+  const top3 = top3Override ?? simulateRecommendations(input, 3);
+  const unit = input.recoversVat ? "HT" : "TTC";
+  let max3YearTotal = 0;
+
+  const rows: TcoPlatformRow[] = top3.map((rec, idx) => {
+    const tier = rec.recommendedTier;
+    let y1 = rec.isCustomQuoteVolume ? rec.effectiveAnnualCost : tierEffectiveAnnual(tier, input.recoversVat);
+    let y2 = y1;
+    let y3 = y1;
+    let tierChangedInEvolution = false;
+    let deltaTag = y1 === 0 ? "0 € sur 3 ans" : "Tarif constant";
+    let deltaTone: TcoPlatformRow["deltaTone"] = y1 === 0 ? "emerald" : "slate";
+    let stepNote =
+      rec.isCustomQuoteVolume
+        ? `Grille sur devis > 1 200 fact./an (base ${formatEur(y1)} ${unit}/an)`
+        : y1 === 0
+          ? "PA gratuite maintenue sur 36 mois à tarif public constant."
+          : `Abonnement annuel stable (${formatEur(y1)} ${unit}/an).`;
+
+    if (!rec.isCustomQuoteVolume && mode === "evolution") {
+      if (tier.id === "shine-free") {
+        const start = rec.platform.tiers.find((t) => t.id === "shine-start");
+        if (start) {
+          y2 = tierEffectiveAnnual(start, input.recoversVat);
+          y3 = y2;
+          tierChangedInEvolution = true;
+          deltaTag = `+${formatEur(y2)}/an dès An 2`;
+          deltaTone = "amber";
+          stepNote = `Si dépassement des 3 virements/m Free : passage sur Start (${formatEur(y2)} ${unit}/an en An 2–3).`;
+        }
+      } else if (tier.id === "abby-basique") {
+        const nextId = input.status === "sarl_sas" || input.status === "eurl_sasu" ? "abby-plus" : "abby-start";
+        const nextTier = rec.platform.tiers.find((t) => t.id === nextId);
+        if (nextTier) {
+          y2 = tierEffectiveAnnual(nextTier, input.recoversVat);
+          y3 = y2;
+          tierChangedInEvolution = true;
+          deltaTag = `+${formatEur(y2)}/an si option`;
+          deltaTone = "amber";
+          stepNote =
+            nextId === "abby-start"
+              ? `PA reste à 0 €, mais ajout API URSSAF / avance SAP passe sur Start (${formatEur(y2)} ${unit}/an en An 2–3).`
+              : `Ajout compte pro IBAN FR & relances passe sur Plus (${formatEur(y2)} ${unit}/an en An 2–3).`;
+        }
+      } else if (tier.id === "pennylane-starter") {
+        const basique = rec.platform.tiers.find((t) => t.id === "pennylane-basique");
+        if (basique) {
+          y2 = tierEffectiveAnnual(basique, input.recoversVat);
+          y3 = y2;
+          tierChangedInEvolution = true;
+          deltaTag = "×2 en An 2–3 si Basique";
+          deltaTone = "amber";
+          stepNote = `Starter (${formatEur(y1)}) exige Compte Pro Pennylane solo ; sinon bascule Basique (${formatEur(y2)} ${unit}/an en An 2–3).`;
+        }
+      } else if (tier.id === "qonto-basic") {
+        const smart = rec.platform.tiers.find((t) => t.id === "qonto-smart");
+        if (smart) {
+          y2 = tierEffectiveAnnual(smart, input.recoversVat);
+          y3 = y2;
+          tierChangedInEvolution = true;
+          deltaTag = `+${formatEur(roundMoney(y2 - y1))}/an (Smart)`;
+          deltaTone = "amber";
+          stepNote = `Ajout accès expert-comptable dédié & trésorerie dès Smart (${formatEur(y2)} ${unit}/an en An 2–3).`;
+        }
+      } else if (tier.id === "tiime-free") {
+        const init = rec.platform.tiers.find((t) => t.id === "tiime-initial");
+        if (init) {
+          y2 = tierEffectiveAnnual(init, input.recoversVat);
+          y3 = y2;
+          tierChangedInEvolution = true;
+          deltaTag = "0 € PA · option banque";
+          deltaTone = "blue";
+          stepNote = `PA reste illimitée à 0 € ; ajout compte pro Tiime passe sur Initial (${formatEur(y2)} ${unit}/an en An 2–3).`;
+        }
+      } else if (tier.id === "henrri-pro") {
+        const exp = rec.platform.tiers.find((t) => t.id === "henrri-expert");
+        if (exp) {
+          y2 = tierEffectiveAnnual(exp, input.recoversVat);
+          y3 = y2;
+          tierChangedInEvolution = true;
+          deltaTag = `+${formatEur(y2)}/an (Expert)`;
+          deltaTone = "blue";
+          stepNote = `Facturation reste à 0 € ; retrait mention Henrri & 5 accès sur Expert (${formatEur(y2)} ${unit}/an en An 2–3).`;
+        }
+      } else if (tier.id === "axonaut-1an") {
+        // Official 36-month Axonaut commitment from day 1: 58.20 EUR HT/mo across ALL 3 years (-25% vs 1-year, -40% vs monthly)
+        const axo3yAnnual = input.recoversVat ? roundMoney(58.2 * 12) : roundMoney(58.2 * 12 * 1.2);
+        y1 = axo3yAnnual;
+        y2 = axo3yAnnual;
+        y3 = axo3yAnnual;
+        deltaTag = "−25 % (engagement 36 mois)";
+        deltaTone = "emerald";
+        stepNote = `Engagement 36 mois dès le 1er jour : 58,20 € HT/m (${formatEur(axo3yAnnual)} ${unit}/an × 3 ans).`;
+      } else if (tier.id === "indy-essentiel") {
+        deltaTag = "0 € à tarif public constant";
+        deltaTone = "emerald";
+        stepNote = "PA illimitée + compte pro IBAN FR à 0 € (selon tarif public constaté, sans quota de virements).";
+      }
+    }
+
+    const total3Years = roundMoney(y1 + y2 + y3);
+    if (total3Years > max3YearTotal) max3YearTotal = total3Years;
+
+    let monthlyNoCommit3YearExtra: number | null = null;
+    if (
+      !rec.isCustomQuoteVolume &&
+      !tierChangedInEvolution &&
+      tier.monthlyHtNoCommit &&
+      tier.monthlyHtNoCommit > tier.monthlyHtAnnualBilling
+    ) {
+      const noCommit3Years = input.recoversVat
+        ? roundMoney(tier.monthlyHtNoCommit * 36)
+        : roundMoney(tier.monthlyHtNoCommit * 36 * 1.2);
+      const diff3Years = roundMoney(noCommit3Years - total3Years);
+      if (diff3Years >= 15) {
+        monthlyNoCommit3YearExtra = diff3Years;
+      }
+    }
+
+    const consolidationTags: string[] = [];
+    if (rec.platform.paStatus === "PA_IMMATRICULEE") {
+      consolidationTags.push("PA DGFiP directe");
+    } else {
+      consolidationTags.push(rec.platform.id === "freebe" ? "PA via Super PDP" : "PA partenaires");
+    }
+    if (tier.includesBankAccount) consolidationTags.push("Compte pro IBAN FR");
+    if (tier.includesAccountantCollab) consolidationTags.push("Accès comptable");
+    if (rec.platform.urssafIntegration && (tier.includesTaxFilings || rec.platform.id === "shine")) {
+      consolidationTags.push(rec.platform.id === "abby" ? "API URSSAF & SAP" : "Suivi URSSAF");
+    }
+    if (tier.includesTaxFilings && (rec.platform.id === "indy" || rec.platform.id === "pennylane")) {
+      consolidationTags.push("Déclarations fiscales");
+    }
+    if (rec.platform.id === "axonaut") {
+      consolidationTags.push("CRM + Devis + Projets");
+    }
+
+    let consolidationNote: string | null = null;
+    if (rec.platform.id === "axonaut") {
+      consolidationNote = "Remplace CRM + devis + facturation + PA (~70–95 € HT/m séparés).";
+    } else if (tier.includesTaxFilings && rec.platform.id === "indy") {
+      consolidationNote = "Inclut compte pro + PA + liasse fiscale automatisée sans cabinet.";
+    } else if (tier.includesBankAccount && tier.includesAccountantCollab) {
+      consolidationNote = "Consolidation Compte Pro IBAN FR + PA + export comptable (évite 2 abonnements).";
+    } else if (tier.includesBankAccount) {
+      consolidationNote = "Inclut un compte pro IBAN FR (évite ~108–228 €/an de banque séparée).";
+    } else if (rec.platform.id === "abby" && tier.includesTaxFilings) {
+      consolidationNote = "Inclut télédéclaration URSSAF & Avance immédiate SAP natives.";
+    }
+
+    return {
+      rank: idx + 1,
+      platformId: rec.platform.id,
+      platformName: rec.platform.name,
+      tierName: tier.name.split(" (")[0],
+      year1Cost: roundMoney(y1),
+      year2Cost: roundMoney(y2),
+      year3Cost: roundMoney(y3),
+      total3Years,
+      isCustomQuote: rec.isCustomQuoteVolume,
+      deltaTag,
+      deltaTone,
+      stepNote,
+      monthlyNoCommit3YearExtra,
+      consolidationTags,
+      consolidationNote,
+    };
+  });
+
+  const ceiling =
+    max3YearTotal === 0
+      ? 300
+      : max3YearTotal <= 300
+        ? 360
+        : max3YearTotal <= 600
+          ? 750
+          : max3YearTotal <= 1200
+            ? 1500
+            : Math.ceil(max3YearTotal / 600) * 600;
+
+  return {
+    mode,
+    recoversVat: input.recoversVat,
+    unitLabel: input.recoversVat ? "HT / 3 ans" : "TTC / 3 ans",
+    max3YearTotal: ceiling,
+    rows,
+  };
+}
+
+/**
+ * Generates a crisp, ready-to-send Executive Brief (email / WhatsApp / Slack) for CEOs & Accountants.
+ * 100% deterministic, zero PII, exact parity with the active TCO mode, includes verification date & share URL.
+ */
+export function buildExecutiveMemoText(
+  input: SimulationInput,
+  top3: ScoredRecommendation[],
+  shareUrl: string,
+  migrationLine?: string | null,
+  tcoMode: TcoScenarioMode = "stable",
+  verifiedDateHuman = "13 décembre 2026"
+): string {
+  const unit = input.recoversVat ? "HT" : "TTC";
+  const cal = getLegalCalendarForStatus(input.status, input.sector);
+  const exposure = estimatePenaltyExposure(input.volume);
+  const tco = buildTco3YearProjection(input, top3, tcoMode);
+  const modeLabel =
+    tcoMode === "stable"
+      ? "périmètre constant"
+      : "scénario ajout options / paliers 2027–2029";
+
+  const lines: string[] = [
+    `MÉMO DÉCISIONNEL FACTUR-X 2026-2027 — Baromètre Factur-X (Tarifs publics relevés le ${verifiedDateHuman})`,
+    "──────────────────────────────────────────────────────────",
+    `Profil : ${STATUS_LABELS[input.status]} · ${SECTOR_LABELS[input.sector]} · ${VOLUME_LABELS[input.volume]}`,
+    `Options : ${input.needsBank ? "Compte pro requis" : "Banque conservée"} · ${input.hasAccountant ? "Avec expert-comptable" : "Gestion autonome"} · Base ${unit}`,
+    `Échéances : Réception PA active (${cal.receptionDate}) · Émission obligatoire (${cal.emissionDate})`,
+    `Exposition sans PA (CGI 1737 III) : jusqu'à ${formatEur(exposure.maxEmissionPenaltyYear)}/an (+ 500 € réception)`,
+  ];
+
+  if (migrationLine) {
+    lines.push(`Audit outil actuel : ${migrationLine}`);
+  }
+
+  lines.push("", `TOP 3 RECOMMANDÉ (An 1 & TCO 3 ans — ${modeLabel}) :`);
+
+  top3.forEach((rec, i) => {
+    const row = tco.rows[i];
+    const reg =
+      rec.platform.paStatus === "PA_IMMATRICULEE" && rec.platform.dgfipRegistrationDate
+        ? `PA DGFiP (${formatFrDate(rec.platform.dgfipRegistrationDate)})`
+        : rec.platform.paStatusLabel;
+    const y1Str = rec.isCustomQuoteVolume
+      ? "Sur devis (> 1 200 fact./an)"
+      : row && row.year1Cost === 0
+        ? "0 €/an"
+        : `${formatEur(row ? row.year1Cost : rec.effectiveAnnualCost)} ${unit}/an`;
+    const tcoStr =
+      row && !row.isCustomQuote
+        ? ` · TCO 3 ans : ${formatEur(row.total3Years)} ${unit} (${row.deltaTag})`
+        : "";
+    lines.push(
+      `#${i + 1} ${rec.platform.name} (${rec.recommendedTier.name.split(" (")[0]}) — ${y1Str}${tcoStr} | ${reg} | Score ${rec.score}/100`
+    );
+  });
+
+  lines.push(
+    "",
+    `Lien interactif de cette simulation : ${shareUrl}`,
+    `Sources : registre DGFiP impots.gouv.fr & grilles éditeurs relevées le ${verifiedDateHuman} · IntelliaCore (SIREN 943 851 030 · Décret 2017-1434 · 0 PII)`
+  );
+
+  return lines.join("\n");
+}
+
 export interface OfferMicroCopy {
   /** Concrete friction reducer replacing repetitive "Vérifié le ... Lien direct éditeur" noise */
   frictionReducer: string;
@@ -835,6 +1141,7 @@ export function getOfferMicroCopy(
   status?: LegalStatus
 ): OfferMicroCopy {
   const id = rec.platform.id;
+  const tierId = rec.recommendedTier.id;
   const name = rec.platform.name;
   const cost = rec.effectiveAnnualCost;
   const unit = recoversVat ? "HT" : "TTC";
@@ -846,12 +1153,12 @@ export function getOfferMicroCopy(
     case "abby":
       frictionReducer =
         cost === 0
-          ? "Sans CB · PA DGFiP · Compte pro dès 9 € HT/m"
+          ? "0 € sans CB · PA DGFiP · Compte pro dès 9–15 € HT/m"
           : "PA DGFiP + API URSSAF · remise annuelle jusqu'à -20 %";
       break;
     case "axonaut":
       consolidationBadge = "Tout-en-un : CRM + Devis + Facturation + PA · remplace ~80 €/m d'outils";
-      frictionReducer = "Essai gratuit 15 jours · sans CB · CRM + Devis + PA inclus";
+      frictionReducer = "Essai gratuit 15 jours · sans CB · −25 % en engagement 3 ans";
       break;
     case "tiime":
       frictionReducer =
@@ -866,10 +1173,15 @@ export function getOfferMicroCopy(
           : "Sans engagement disponible · déclarations fiscales auto";
       break;
     case "qonto":
-      frictionReducer =
-        cost === 0
-          ? "PA Facturation 0 € · sans ouvrir de compte bancaire"
-          : "Essai gratuit 30 jours · IBAN FR + cartes d'équipe";
+      if (tierId === "qonto-facturation-free" || cost === 0) {
+        frictionReducer = "0 € sans CB · PA DGFiP sans ouvrir de compte bancaire";
+      } else if (tierId === "qonto-basic") {
+        frictionReducer = "Essai gratuit 30 jours · Compte pro IBAN FR + PA DGFiP";
+      } else if (tierId === "qonto-smart") {
+        frictionReducer = "Essai gratuit 30 jours · Compte pro + accès comptable + PA";
+      } else {
+        frictionReducer = "Essai gratuit 30 jours · Compte pro équipe + cartes + PA";
+      }
       break;
     case "shine":
       frictionReducer =
@@ -904,17 +1216,22 @@ export function getOfferMicroCopy(
         : "Ouvrir Abby gratuit (0 € · PA)\u00a0→"
       : "Ouvrir Abby · 0 €\u00a0→";
     ctaMobile = "Ouvrir Abby · 0 €\u00a0→";
+  } else if (id === "qonto" && cost === 0) {
+    ctaDesktop = isTop1 ? "Ouvrir Qonto Facturation · 0 €\u00a0→" : "Qonto PA · 0 €\u00a0→";
+    ctaMobile = "Qonto PA · 0 €\u00a0→";
+  } else if (id === "qonto" && cost > 0) {
+    const tierShort = rec.recommendedTier.name.split(" (")[0];
+    ctaDesktop = isTop1 ? `Essayer Qonto ${tierShort} (30j offerts)\u00a0→` : `Essayer Qonto (30j)\u00a0→`;
+    ctaMobile = "Essayer Qonto (30j)\u00a0→";
   } else if (rec.isCustomQuoteVolume) {
-    ctaDesktop = isTop1 ? `Demander un devis ${name}\u00a0→` : `Grille ${name}\u00a0→`;
-    ctaMobile = `Devis ${name}\u00a0→`;
+    ctaDesktop = isTop1 ? `Demander le tarif volume ${name}\u00a0→` : `Tarif volume ${name}\u00a0→`;
+    ctaMobile = `Tarif volume\u00a0→`;
   } else if (cost === 0) {
     ctaDesktop = isTop1 ? `Démarrer sur ${name} · 0 €\u00a0→` : `Essayer ${name} · 0 €\u00a0→`;
     ctaMobile = `Démarrer ${name} · 0 €\u00a0→`;
   } else {
-    ctaDesktop = isTop1
-      ? `Voir ${name} · ${formatEur(cost)} ${unit}\u00a0→`
-      : `Voir · ${formatEur(cost)} ${unit}\u00a0→`;
-    ctaMobile = `Voir · ${formatEur(cost)} ${unit}\u00a0→`;
+    ctaDesktop = isTop1 ? `Activer ma PA sur ${name}\u00a0→` : `Choisir ${name}\u00a0→`;
+    ctaMobile = `Choisir ${name}\u00a0→`;
   }
 
   return { frictionReducer, consolidationBadge, ctaDesktop, ctaMobile };

@@ -14,6 +14,7 @@ import {
   STATUS_SHORT_LABELS,
   VOLUME_LABELS,
   VOLUME_SHORT_LABELS,
+  buildTco3YearProjection,
   buildVolumeCostCurve,
   defaultRecoversVatFor,
   estimatePenaltyExposure,
@@ -24,10 +25,11 @@ import {
   getTimelineProgress,
   simulateRecommendations,
   type ScoredRecommendation,
+  type Tco3YearProjection,
 } from "../lib/scoring";
 import { CURRENT_TOOLS, type CurrentToolId } from "../lib/migration";
 import { getBrandVisual, renderBrandMarkSvg, SECTOR_ICON_PATHS } from "../lib/brands";
-import { renderLegalTimelineSvg, renderVolumeCostCurveSvg } from "../lib/charts";
+import { renderLegalTimelineSvg, renderTco3YearSvg, renderVolumeCostCurveSvg } from "../lib/charts";
 import { getPartnerLink } from "../lib/affiliates";
 import { SITE, getDaysUntil2027, safeJsonSerialize } from "../config/site";
 
@@ -76,6 +78,8 @@ const initialCalendar = getLegalCalendarForStatus(initialStatus, initialSector);
 const initialExposure = estimatePenaltyExposure(initialVolume);
 const initialCurve = buildVolumeCostCurve(initialInput, initialTop3);
 const initialCurveSvg = renderVolumeCostCurveSvg(initialCurve);
+const initialTco: Tco3YearProjection = buildTco3YearProjection(initialInput, initialTop3, "stable");
+const initialTcoSvg = renderTco3YearSvg(initialTco);
 const initialTimeline = getTimelineProgress();
 const initialTimelineSvg = renderLegalTimelineSvg(initialTimeline);
 const initialPenaltyPct = Math.min(100, Math.round((initialExposure.maxEmissionPenaltyYear / 15000) * 100));
@@ -240,12 +244,16 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       </div>
     </div>
     <div id="print-migration-note" class="mt-2 hidden rounded border border-slate-300 px-2.5 py-1.5 text-[10px] text-slate-800"></div>
+    <div id="print-tco-strip" class="mt-2 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[10px] text-slate-800">
+      <strong class="uppercase text-slate-600">Projection TCO 36 mois ({initialTco.unitLabel}) :</strong>{" "}
+      {initialTco.rows.map((r, i) => `${i > 0 ? " · " : ""}#${r.rank} ${r.platformName} : ${r.isCustomQuote ? "Sur devis" : formatEur(r.total3Years)} (${r.deltaTag})`).join("")}
+    </div>
   </div>
 
   <!-- Main Flagship Split-Screen Container -->
   <div class="flagship-shell overflow-visible">
     <!-- PROMOTED TOP BAR: 1-Click "Votre outil actuel" Pill Strip (triggers instant PA 2027 migration urgency!) -->
-    <div class="no-print flex flex-wrap items-center gap-2 rounded-t-2xl border-b border-slate-200/80 bg-[#FAFBFC] px-3.5 py-2.5 sm:px-5">
+    <div class="no-print flex flex-wrap items-center gap-2 rounded-t-2xl border-b border-slate-200/80 bg-[#FAFBFC] px-3.5 py-2 sm:px-5">
       <span class="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
         Votre outil actuel :
       </span>
@@ -572,14 +580,14 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
         </div>
       </div>
 
-      <!-- RIGHT RESULTS PANEL (Pure White Flagship Surface — #1 rich + #2/#3 sleek 2-line + Cockpit View Switcher) -->
+      <!-- RIGHT RESULTS PANEL (Pure White Flagship Surface — Podium #1/#2/#3 above the fold + 4-Tab Cockpit) -->
       <div
         id="sim-results-anchor"
-        class="min-w-0 scroll-mt-24 rounded-b-2xl bg-white p-3.5 sm:p-5 lg:col-span-7 lg:rounded-br-2xl lg:rounded-bl-none lg:p-5"
+        class="min-w-0 scroll-mt-24 rounded-b-2xl bg-white p-3.5 sm:p-4 lg:col-span-7 lg:rounded-br-2xl lg:rounded-bl-none lg:px-5 lg:py-3.5"
       >
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
           <div class="min-w-0 flex-1">
-            <h2 id="sim-results-heading" class="text-[15px] font-bold text-slate-950 sm:text-base">
+            <h2 id="sim-results-heading" class="whitespace-nowrap text-[15px] font-bold text-slate-950 sm:text-base">
               Top {initialTop3.length} recommandé
             </h2>
             <p id="sim-profile-summary" class="truncate text-xs font-medium text-slate-500">
@@ -591,51 +599,67 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
             <div class="no-print flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
+                id="sim-copy-memo-btn"
+                title="Copier un mémo complet (An 1 + TCO 3 ans + permalien) prêt à envoyer à votre expert-comptable ou associé"
+                class="btn-secondary !min-h-[38px] !px-2.5 text-xs lg:!min-h-[32px]"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg>
+                <span id="sim-copy-memo-label">Mémo comptable</span>
+              </button>
+              <button
+                type="button"
                 id="sim-print-btn"
-                title="Exporter ou imprimer un mémo conformité 1 page A4 pour votre expert-comptable"
-                class="btn-secondary !px-2.5 text-xs lg:!min-h-[34px]"
+                title="Imprimer ou exporter le mémo décisionnel 1 page A4"
+                class="btn-secondary !min-h-[38px] !px-2.5 text-xs lg:!min-h-[32px]"
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="6 9 6 2 18 2 18 9" />
                   <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                   <rect width="12" height="8" x="6" y="14" />
                 </svg>
-                <span><span class="hidden sm:inline">Mémo </span>PDF</span>
+                <span>PDF</span>
               </button>
               <button
                 type="button"
                 id="sim-share-btn"
-                class="btn-secondary !px-2.5 text-xs lg:!min-h-[34px]"
+                title="Copier le permalien exact de cette simulation"
+                class="btn-secondary !min-h-[38px] !px-2.5 text-xs lg:!min-h-[32px]"
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                   <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
                 </svg>
-                <span id="sim-share-label">Partager</span>
+                <span id="sim-share-label" class="hidden sm:inline">Partager</span>
               </button>
             </div>
           )}
         </div>
 
-        <!-- Compact 3-Tab Cockpit View Switcher (Top 3 | Courbe 12 mois | Échéancier & Amende) + Single Header Disclosure -->
+        <!-- Compact 4-Tab Cockpit Switcher (Top 3 | TCO 3 ans | 12 mois | 2027) + Single Header Disclosure -->
         <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2">
           <p class="text-[11px] leading-snug text-slate-500">
-            Sélection non exhaustive de 9 éditeurs · Vérifié le {SITE.lastVerifiedHuman} · Coût
+            Sélection non exhaustive de 9 éditeurs · Tarifs publics relevés le {SITE.lastVerifiedHuman} · Coût
             <strong id="sim-cost-basis-pill" class="font-semibold text-slate-700">{resolvedRecoversVat ? "HT" : "TTC"}</strong>
             · Sans biais ·
             <a href="/methodologie/" class="whitespace-nowrap font-medium text-blue-700 hover:underline">Formule&nbsp;→</a>
           </p>
 
           {showDataViz && !embedMode && (
-            <div class="no-print seg-rail grid-cols-3 !p-0.5" role="tablist" aria-label="Vue des résultats">
-              <button type="button" role="tab" class="seg-pill !min-h-[32px] !px-2.5 !py-0.5 !text-[11px]" data-sim-tab="top3" aria-pressed="true" aria-selected="true">
+            <div class="no-print seg-rail grid-cols-4 !p-0.5" role="tablist" aria-label="Vue des résultats">
+              <button type="button" role="tab" class="seg-pill whitespace-nowrap !min-h-[30px] !px-2 !py-0.5 !text-[11px]" data-sim-tab="top3" aria-pressed="true" aria-selected="true">
                 Top 3
               </button>
-              <button type="button" role="tab" class="seg-pill !min-h-[32px] !px-2.5 !py-0.5 !text-[11px]" data-sim-tab="curve" aria-pressed="false" aria-selected="false">
-                Courbe 12m
+              <button type="button" role="tab" class="seg-pill whitespace-nowrap !min-h-[30px] !px-2 !py-0.5 !text-[11px]" data-sim-tab="tco" aria-pressed="false" aria-selected="false">
+                TCO 3 ans
               </button>
-              <button type="button" role="tab" class="seg-pill !min-h-[32px] !px-2.5 !py-0.5 !text-[11px]" data-sim-tab="timeline" aria-pressed="false" aria-selected="false">
-                Échéancier
+              <button type="button" role="tab" class="seg-pill whitespace-nowrap !min-h-[30px] !px-2 !py-0.5 !text-[11px]" data-sim-tab="curve" aria-pressed="false" aria-selected="false">
+                12 mois
+              </button>
+              <button type="button" role="tab" class="seg-pill whitespace-nowrap !min-h-[30px] !px-2 !py-0.5 !text-[11px]" data-sim-tab="timeline" aria-pressed="false" aria-selected="false">
+                2027
               </button>
             </div>
           )}
@@ -644,7 +668,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
         <!-- Dynamic Migration / Compatibility Banner (triggered immediately by top 1-click "Votre outil actuel" bar) -->
         <div id="sim-migration-card" class="mt-2 hidden"></div>
 
-        <!-- TAB PANEL 1: Top 3 (#1 rich + #2/#3 sleek 2-line cards with collapsible "Comparer les critères ▾") -->
+        <!-- TAB PANEL 1: Podium Top 3 (#1 rich flagship + #2/#3 sleek compact podium rows so ALL 3 sit above 900px!) -->
         <div id="sim-panel-top3">
           <div id="sim-results-list" class="mt-2 space-y-2">
             {initialTop3.map((rec, idx) => {
@@ -653,6 +677,12 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
               const brand = getBrandVisual(rec.platform.id);
               const delta = buildComparativeDelta(rec, idx, initialTop3);
               const micro = getOfferMicroCopy(rec, resolvedRecoversVat, isTop1, initialStatus);
+              const tcoRow = initialTco.rows[idx];
+              const tcoChipStr = tcoRow
+                ? tcoRow.isCustomQuote
+                  ? "3 ans : sur devis"
+                  : `3 ans : ${formatEur(tcoRow.total3Years)}`
+                : null;
               const deltaToneClass =
                 delta.tone === "emerald"
                   ? "bg-emerald-50 text-emerald-800 border-emerald-200/80"
@@ -665,14 +695,14 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                   class:list={[
                     "rounded-xl border transition-all",
                     isTop1
-                      ? "border-blue-600/35 bg-white p-3.5 ring-1 ring-blue-600/10 shadow-[0_8px_24px_-12px_rgba(29,78,216,0.18)]"
-                      : "border-slate-200 bg-white px-3.5 py-2.5 hover:border-slate-300",
+                      ? "border-blue-600/35 bg-white p-3 ring-1 ring-blue-600/10 shadow-[0_8px_24px_-12px_rgba(29,78,216,0.18)]"
+                      : "border-slate-200 bg-white px-3 py-2 hover:border-slate-300",
                   ]}
                 >
                   <!-- Row 1: Brand Mark + Rank + Name (left) | Crisp Tabular Price (right) — ZERO badge overlap on 390px! -->
                   <div class="flex items-start justify-between gap-2.5">
                     <div class="flex min-w-0 flex-1 items-center gap-2.5">
-                      <span class="inline-flex shrink-0" set:html={renderBrandMarkSvg(rec.platform.id, isTop1 ? 34 : 30)} />
+                      <span class="inline-flex shrink-0" set:html={renderBrandMarkSvg(rec.platform.id, isTop1 ? 32 : 28)} />
                       <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-1.5">
                           <span
@@ -683,7 +713,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                           >
                             #{idx + 1}
                           </span>
-                          <h3 class="text-[15px] font-bold tracking-tight text-slate-950">{rec.platform.name}</h3>
+                          <h3 class="text-[14.5px] font-bold tracking-tight text-slate-950">{rec.platform.name}</h3>
                           <span class="hidden sm:inline-flex">
                             {rec.platform.paStatus === "PA_IMMATRICULEE" ? (
                               <a
@@ -730,7 +760,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                           <div
                             class:list={[
                               "tabular-nums whitespace-nowrap font-bold tracking-tight",
-                              isTop1 ? "text-lg sm:text-xl" : "text-base sm:text-lg",
+                              isTop1 ? "text-lg sm:text-[19px]" : "text-[15px] sm:text-base",
                               rec.effectiveAnnualCost === 0 ? "text-emerald-700" : "text-slate-950",
                             ]}
                           >
@@ -751,8 +781,8 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                     </div>
                   </div>
 
-                  <!-- Row 1b (Mobile < sm ONLY): Dedicated full-width row for PA DGFiP Badge + Tag -> ZERO overlap! -->
-                  <div class="mt-2 flex flex-wrap items-center gap-1.5 sm:hidden">
+                  <!-- Row 1b (Mobile < sm ONLY): Dedicated full-width row for PA DGFiP Badge -> ZERO overlap! -->
+                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5 sm:hidden">
                     {rec.platform.paStatus === "PA_IMMATRICULEE" ? (
                       <a
                         href={SITE.dgfipOfficialListUrl}
@@ -776,65 +806,41 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
 
                   {/* Honest consolidation note (e.g. Axonaut all-in-one CRM + Devis + Facturation + PA) */}
                   {micro.consolidationBadge && (
-                    <div class="mt-2 rounded-lg border border-amber-200 bg-amber-50/60 px-2.5 py-1 text-[11px] font-medium text-amber-900">
+                    <div class="mt-1.5 rounded-lg border border-amber-200 bg-amber-50/60 px-2.5 py-1 text-[11px] font-medium text-amber-900">
                       {micro.consolidationBadge}
                     </div>
                   )}
 
-                  <!-- Visual Comparative Gap Bar -->
-                  <div class="mt-2 flex flex-wrap items-center gap-2">
-                    <div class="flex min-w-[100px] flex-1 items-center gap-2">
-                      <div class="score-bar-track">
-                        <div
-                          class="score-bar-fill"
-                          style={`width:${rec.score}%;background-color:${isTop1 ? brand.accent : "#94A3B8"};`}
-                        />
-                      </div>
-                      <span class="font-mono-num shrink-0 whitespace-nowrap text-[11px] font-semibold text-slate-700">
-                        {rec.score}/100
-                      </span>
-                    </div>
-                    <span class:list={["tabular-nums inline-flex whitespace-nowrap items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold", deltaToneClass]}>
-                      {delta.label}
-                    </span>
-                  </div>
-
                   {isTop1 ? (
-                    <!-- CARD #1: Rich Strengths & Tier-Accurate Honest Limits always expanded -->
-                    <div class="mt-2.5 grid gap-2 border-t border-slate-100 pt-2 text-xs sm:grid-cols-2">
-                      <div>
-                        <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Points forts</p>
-                        <ul class="mt-1 space-y-0.5 text-slate-700">
-                          {rec.fitReasons.slice(0, 2).map((reason) => (
-                            <li class="flex items-start gap-1.5 leading-snug">
-                              <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true"></span>
-                              <span>{reason}</span>
-                            </li>
-                          ))}
-                        </ul>
+                    <>
+                      <!-- #1 Visual Comparative Gap Bar + Single Clickable TCO 3-Year Chip -->
+                      <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                        <div class="flex min-w-[90px] flex-1 items-center gap-2">
+                          <div class="score-bar-track">
+                            <div
+                              class="score-bar-fill"
+                              style={`width:${rec.score}%;background-color:${brand.accent};`}
+                            />
+                          </div>
+                          <span class="font-mono-num shrink-0 whitespace-nowrap text-[11px] font-semibold text-slate-700">
+                            {rec.score}/100
+                          </span>
+                        </div>
+                        {tcoChipStr && (
+                          <button type="button" data-open-tco class="tco-chip" title="Voir la projection TCO détaillée sur 36 mois">
+                            {tcoChipStr}
+                          </button>
+                        )}
+                        <span class:list={["tabular-nums inline-flex whitespace-nowrap items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold", deltaToneClass]}>
+                          {delta.label}
+                        </span>
                       </div>
-                      <div>
-                        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Limites honnêtes</p>
-                        <ul class="mt-1 space-y-0.5 text-slate-600">
-                          {rec.tradeoffs.slice(0, 2).map((lim) => (
-                            <li class="flex items-start gap-1.5 leading-snug">
-                              <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300" aria-hidden="true"></span>
-                              <span>{lim}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  ) : (
-                    <!-- CARDS #2 & #3: Sleek 2-line default with collapsible "Comparer les critères ▾" (expanded on print) -->
-                    <details class="mt-1.5 text-xs">
-                      <summary class="no-print cursor-pointer list-none font-medium text-blue-700 hover:underline">
-                        Comparer les critères ▾
-                      </summary>
-                      <div class="mt-2 grid gap-2 border-t border-slate-100 pt-2 sm:grid-cols-2">
+
+                      <!-- CARD #1: Rich Strengths & Tier-Accurate Honest Limits always expanded -->
+                      <div class="mt-2 grid gap-2 border-t border-slate-100 pt-1.5 text-[11.5px] sm:grid-cols-2">
                         <div>
                           <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Points forts</p>
-                          <ul class="mt-1 space-y-0.5 text-slate-700">
+                          <ul class="mt-0.5 space-y-0.5 text-slate-700">
                             {rec.fitReasons.slice(0, 2).map((reason) => (
                               <li class="flex items-start gap-1.5 leading-snug">
                                 <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true"></span>
@@ -845,7 +851,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                         </div>
                         <div>
                           <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Limites honnêtes</p>
-                          <ul class="mt-1 space-y-0.5 text-slate-600">
+                          <ul class="mt-0.5 space-y-0.5 text-slate-600">
                             {rec.tradeoffs.slice(0, 2).map((lim) => (
                               <li class="flex items-start gap-1.5 leading-snug">
                                 <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300" aria-hidden="true"></span>
@@ -855,40 +861,159 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                           </ul>
                         </div>
                       </div>
-                    </details>
-                  )}
 
-                  <!-- Friction-Reducer + High-Conversion Single-Line CTA Footer (zero repetitive "Vérifié le...") -->
-                  <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
-                    <span class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
-                      <span class="leading-snug">{micro.frictionReducer}</span>
-                      {link.isAffiliate && (
-                        <span class="whitespace-nowrap rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-500" title="Lien partenaire sans surcoût (Décret 2017-1434)">
-                          Partenaire
+                      <!-- Friction-Reducer + High-Conversion Single-Line CTA Footer -->
+                      <div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5">
+                        <span class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                          <span class="leading-snug">{micro.frictionReducer}</span>
+                          {link.isAffiliate && (
+                            <span class="whitespace-nowrap rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-500" title="Lien partenaire sans surcoût (Décret 2017-1434)">
+                              Partenaire
+                            </span>
+                          )}
                         </span>
-                      )}
-                    </span>
-                    <a
-                      href={link.goHref}
-                      target="_blank"
-                      rel={link.rel}
-                      data-out={`${rec.platform.id}:${placement}`}
-                      class:list={[
-                        isTop1 ? "btn-primary" : "btn-secondary",
-                        "max-w-full !px-3.5 text-xs lg:!min-h-[36px]",
-                      ]}
-                    >
-                      <span class="hidden sm:inline">{micro.ctaDesktop}</span>
-                      <span class="sm:hidden">{micro.ctaMobile}</span>
-                    </a>
-                  </div>
+                        <a
+                          href={link.goHref}
+                          target="_blank"
+                          rel={link.rel}
+                          data-out={`${rec.platform.id}:${placement}`}
+                          class="btn-primary max-w-full !px-3.5 text-xs lg:!min-h-[34px]"
+                        >
+                          <span class="hidden sm:inline">{micro.ctaDesktop}</span>
+                          <span class="sm:hidden">{micro.ctaMobile}</span>
+                        </a>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <!-- CARDS #2 & #3: Sleek 2-Row Ramp Podium Card (ALL 3 podium cards fit above 900px Desktop fold!) -->
+                      <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5">
+                        <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+                          <span class="font-mono-num whitespace-nowrap font-semibold text-slate-700">{rec.score}/100</span>
+                          <span class:list={["tabular-nums inline-flex whitespace-nowrap items-center rounded border px-1.5 py-0.5 text-[10.5px] font-semibold", deltaToneClass]}>
+                            {delta.label}
+                          </span>
+                          {tcoChipStr && (
+                            <button type="button" data-open-tco class="tco-chip" title="Voir la projection TCO détaillée sur 36 mois">
+                              {tcoChipStr}
+                            </button>
+                          )}
+                          {link.isAffiliate && (
+                            <span class="whitespace-nowrap rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-500" title="Lien partenaire sans surcoût (Décret 2017-1434)">
+                              Partenaire
+                            </span>
+                          )}
+                        </div>
+                        <a
+                          href={link.goHref}
+                          target="_blank"
+                          rel={link.rel}
+                          data-out={`${rec.platform.id}:${placement}`}
+                          class="btn-secondary max-w-full shrink-0 !px-3 text-xs lg:!min-h-[32px]"
+                        >
+                          <span class="hidden sm:inline">{micro.ctaDesktop}</span>
+                          <span class="sm:hidden">{micro.ctaMobile}</span>
+                        </a>
+                      </div>
+
+                      <details class="mt-0.5 text-xs">
+                        <summary class="no-print cursor-pointer list-none text-[11px] font-medium text-blue-700 hover:underline">
+                          Critères &amp; limites ({micro.frictionReducer.split(" · ")[0]}) ▾
+                        </summary>
+                        <div class="mt-1.5 grid gap-2 border-t border-slate-100 pt-1.5 sm:grid-cols-2">
+                          <div>
+                            <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Points forts</p>
+                            <ul class="mt-0.5 space-y-0.5 text-slate-700">
+                              {rec.fitReasons.slice(0, 2).map((reason) => (
+                                <li class="flex items-start gap-1.5 leading-snug">
+                                  <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true"></span>
+                                  <span>{reason}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                          <div>
+                            <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Limites honnêtes</p>
+                            <ul class="mt-0.5 space-y-0.5 text-slate-600">
+                              {rec.tradeoffs.slice(0, 2).map((lim) => (
+                                <li class="flex items-start gap-1.5 leading-snug">
+                                  <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300" aria-hidden="true"></span>
+                                  <span>{lim}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      </details>
+                    </>
+                  )}
                 </article>
               );
             })}
           </div>
         </div>
 
-        <!-- TAB PANEL 2 (Inline Cockpit Data-Viz): 12-Month Cost Curve -->
+        <!-- TAB PANEL 2 (Category King Exclusive): 3-Year TCO Projection (Year 1 vs Years 2–3) + Consolidation -->
+        {showDataViz && !embedMode && (
+          <div id="sim-panel-tco" class="no-print mt-2.5 hidden">
+            <div class="rounded-xl border border-slate-200/90 bg-[#FAFBFC] p-3.5 sm:p-4">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p class="eyebrow">Projection TCO · Année 1 vs Années 2–3</p>
+                  <h3 class="mt-0.5 text-sm font-bold text-slate-950">
+                    Coût réel cumulé sur 36 mois (<span data-viz-tco-unit class="text-blue-700">{initialTco.unitLabel}</span>)
+                  </h3>
+                  <p class="mt-0.5 text-[11px] text-slate-500">
+                    Tarifs publics relevés le {SITE.lastVerifiedHuman} · sources officielles éditeurs.
+                  </p>
+                </div>
+                <div class="seg-rail grid-cols-2 !p-0.5" role="group" aria-label="Hypothèse TCO 3 ans">
+                  <button type="button" class="seg-pill !min-h-[30px] !px-2.5 !py-0.5 !text-[11px]" data-tco-mode="stable" aria-pressed="true">
+                    Périmètre constant
+                  </button>
+                  <button type="button" class="seg-pill !min-h-[30px] !px-2.5 !py-0.5 !text-[11px]" data-tco-mode="evolution" aria-pressed="false">
+                    Si ajout options / paliers
+                  </button>
+                </div>
+              </div>
+              <div data-viz-tco-svg class="mt-2.5 overflow-hidden rounded-xl border border-slate-100 bg-white p-2.5" set:html={initialTcoSvg} />
+              <div data-viz-tco-cards class="mt-2.5 space-y-2">
+                {initialTco.rows.map((row) => (
+                  <div class="rounded-lg border border-slate-200/80 bg-white px-3 py-2 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-mono-num rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">#{row.rank}</span>
+                        <strong class="text-slate-950">{row.platformName}</strong>
+                        <span class="text-slate-500">({row.tierName})</span>
+                      </div>
+                      <span class="font-mono-num text-[11px] font-bold text-slate-900">
+                        {row.isCustomQuote ? "Sur devis" : `An 1 : ${formatEur(row.year1Cost)} · 3 ans : ${formatEur(row.total3Years)}`}
+                      </span>
+                    </div>
+                    <p class="mt-1 text-[11px] leading-snug text-slate-600">{row.stepNote}</p>
+                    {row.consolidationNote && (
+                      <p class="mt-0.5 text-[11px] font-medium text-blue-800">{row.consolidationNote}</p>
+                    )}
+                    <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      {row.consolidationTags.map((tag) => (
+                        <span class="rounded border border-slate-200 bg-[#FAFBFC] px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
+                          {tag}
+                        </span>
+                      ))}
+                      {row.monthlyNoCommit3YearExtra && (
+                        <span class="rounded border border-amber-200 bg-amber-50/60 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                          +{formatEur(row.monthlyNoCommit3YearExtra)} sur 3 ans si mensuel sans engagement
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <!-- TAB PANEL 3 (Inline Cockpit Data-Viz): 12-Month Cost Curve -->
         {showDataViz && !embedMode && (
           <div id="sim-panel-curve" class="no-print mt-3 hidden">
             <div class="rounded-xl border border-slate-200/90 bg-[#FAFBFC] p-3.5 sm:p-4">
@@ -979,9 +1104,16 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           </div>
         )}
 
-        <!-- Print-Only Executive Footer -->
-        <div class="print-only mt-3 border-t border-slate-300 pt-2 text-[9.5px] text-slate-600">
-          Mémo généré localement (zéro donnée transmise) depuis <strong>https://barometre-facturx.com/</strong> · Éditeur : IntelliaCore (SIREN 943 851 030) · Décret n° 2017-1434 · Outil informatif ne constituant pas un conseil fiscal ou juridique.
+        <!-- Print-Only Executive Sign-Off & Footer -->
+        <div class="print-only mt-3 rounded border border-slate-300 bg-slate-50 px-3 py-2 text-[9.5px] text-slate-700">
+          <div class="grid grid-cols-3 gap-3">
+            <div><strong class="text-slate-900">Solution retenue :</strong> _______________________</div>
+            <div><strong class="text-slate-900">Date décision :</strong> ___ / ___ / 202_</div>
+            <div><strong class="text-slate-900">Visa Dirigeant / Cabinet :</strong> __________________</div>
+          </div>
+          <p class="mt-2 border-t border-slate-200 pt-1.5 text-[9px] text-slate-600">
+            Mémo généré localement (zéro donnée transmise) depuis <strong>https://barometre-facturx.com/</strong> · Éditeur : IntelliaCore (SIREN 943 851 030) · Décret n° 2017-1434 · Outil informatif ne constituant pas un conseil fiscal ou juridique.
+          </p>
         </div>
 
         {embedMode && (
@@ -1001,7 +1133,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
     </div>
   </div>
 
-  <!-- LIVE-REACTIVE INTERACTIVE DATA-VIZ BAND (Homepage default scroll overview — hidden when viewing focused cockpit tab) -->
+  <!-- LIVE-REACTIVE INTERACTIVE DATA-VIZ BAND (Homepage default scroll overview — Curve + Timeline, zero TCO duplication) -->
   {showDataViz && !embedMode && (
     <div id="sim-dataviz-band" class="no-print mt-4 grid gap-4 lg:grid-cols-12">
       <!-- Data-Viz #1: 12-Month Cost Curve by Invoice Volume -->
@@ -1188,6 +1320,8 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
 <script>
   import {
     ALL_VOLUMES,
+    buildExecutiveMemoText,
+    buildTco3YearProjection,
     buildVolumeCostCurve,
     defaultRecoversVatFor,
     estimatePenaltyExposure,
@@ -1200,10 +1334,11 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
     simulateRecommendations,
     type ScoredRecommendation,
     type SimulationInput,
+    type TcoScenarioMode,
   } from "../lib/scoring";
   import { analyzeCurrentTool, CURRENT_TOOLS, type CurrentToolId } from "../lib/migration";
   import { getBrandVisual, renderBrandMarkSvg } from "../lib/brands";
-  import { renderLegalTimelineSvg, renderVolumeCostCurveSvg } from "../lib/charts";
+  import { renderLegalTimelineSvg, renderTco3YearSvg, renderVolumeCostCurveSvg } from "../lib/charts";
   import type { InvoiceVolume, LegalStatus, SectorId } from "../data/platforms";
   import type { PartnerLinkInfo } from "../lib/affiliates";
 
@@ -1228,6 +1363,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
     const payload = JSON.parse(payloadEl.textContent) as ClientPayload;
     const state: SimulationInput = { ...payload.initial };
     let currentTool: CurrentToolId = "none";
+    let tcoMode: TcoScenarioMode = "stable";
     let userTouchedVat = false;
 
     const validStatuses = new Set<string>(["micro", "ei", "eurl_sasu", "sarl_sas", "liberal", "association"]);
@@ -1247,6 +1383,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
     const qEc = readParam("ec");
     const qTva = readParam("tva");
     const qOutil = readParam("outil");
+    const qTco = readParam("tco");
     const rawRef = searchParams.get("ref");
     const safeEmbedRef =
       payload.embedMode && rawRef && /^[a-z0-9_-]{2,40}$/i.test(rawRef) ? rawRef : "";
@@ -1283,6 +1420,10 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       currentTool = qOutil as CurrentToolId;
       hasUrlOverride = true;
     }
+    if (qTco === "evolution" || qTco === "stable") {
+      tcoMode = qTco;
+      hasUrlOverride = true;
+    }
 
     function escapeHtml(str: string): string {
       return str
@@ -1311,6 +1452,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       hash.set("ec", state.hasAccountant ? "1" : "0");
       hash.set("tva", state.recoversVat ? "1" : "0");
       if (currentTool !== "none") hash.set("outil", currentTool);
+      if (tcoMode !== "stable") hash.set("tco", tcoMode);
       return `${window.location.origin}${window.location.pathname}#${hash.toString()}`;
     }
 
@@ -1505,12 +1647,66 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       }
     }
 
-    function updateDataViz(top3: ScoredRecommendation[], exposure: ReturnType<typeof estimatePenaltyExposure>) {
+    function updateDataViz(
+      top3: ScoredRecommendation[],
+      exposure: ReturnType<typeof estimatePenaltyExposure>,
+      tco: ReturnType<typeof buildTco3YearProjection>
+    ) {
       if (!payload.showDataViz) return;
 
       const curve = buildVolumeCostCurve(state, top3);
       const curveSvg = renderVolumeCostCurveSvg(curve);
+      const tcoSvg = renderTco3YearSvg(tco);
       const timelineSvg = renderLegalTimelineSvg(getTimelineProgress());
+
+      document.querySelectorAll("[data-viz-tco-unit]").forEach((el) => {
+        el.textContent = tco.unitLabel;
+      });
+      document.querySelectorAll("[data-viz-tco-svg]").forEach((el) => {
+        el.innerHTML = tcoSvg;
+      });
+
+      const tcoCardsHtml = tco.rows
+        .map((row) => {
+          const tagsHtml = row.consolidationTags
+            .map(
+              (tag) =>
+                `<span class="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-700">${escapeHtml(tag)}</span>`
+            )
+            .join("");
+          const extraHtml = row.monthlyNoCommit3YearExtra
+            ? `<span class="rounded border border-amber-200 bg-amber-50/60 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">+${escapeHtml(formatEur(row.monthlyNoCommit3YearExtra))} si mensuel</span>`
+            : "";
+          const consNoteHtml = row.consolidationNote
+            ? `<p class="mt-0.5 text-[11px] font-medium text-blue-800">${escapeHtml(row.consolidationNote)}</p>`
+            : "";
+          return `
+            <div class="rounded-xl border border-slate-200/80 bg-[#FAFBFC] px-3 py-2 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-mono-num rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">#${row.rank}</span>
+                  <strong class="text-slate-950">${escapeHtml(row.platformName)}</strong>
+                  <span class="text-slate-500">(${escapeHtml(row.tierName)})</span>
+                </div>
+                <span class="font-mono-num text-[11px] font-bold text-slate-900">
+                  ${row.isCustomQuote ? "Sur devis" : `3 ans : ${escapeHtml(formatEur(row.total3Years))}`}
+                </span>
+              </div>
+              <p class="mt-1 text-[11px] leading-snug text-slate-600">${escapeHtml(row.stepNote)}</p>
+              ${consNoteHtml}
+              <div class="mt-1.5 flex flex-wrap items-center gap-1">${tagsHtml}${extraHtml}</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      document.querySelectorAll("[data-viz-tco-cards]").forEach((el) => {
+        el.innerHTML = tcoCardsHtml;
+      });
+
+      document.querySelectorAll<HTMLButtonElement>("[data-tco-mode]").forEach((btn) => {
+        btn.setAttribute("aria-pressed", btn.dataset.tcoMode === tcoMode ? "true" : "false");
+      });
 
       document.querySelectorAll("[data-viz-unit]").forEach((el) => {
         el.textContent = curve.unitLabel;
@@ -1558,13 +1754,15 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       const top3 = simulateRecommendations(state, 3);
       const cal = getLegalCalendarForStatus(state.status, state.sector);
       const exposure = estimatePenaltyExposure(state.volume);
+      const tco = buildTco3YearProjection(state, top3, tcoMode);
 
       updateMigrationCard(top3);
-      updateDataViz(top3, exposure);
+      updateDataViz(top3, exposure, tco);
 
       const printProf = document.getElementById("print-profile");
       const printCal = document.getElementById("print-calendar");
       const printExp = document.getElementById("print-exposure");
+      const printTco = document.getElementById("print-tco-strip");
       if (printProf) {
         printProf.textContent = `${payload.statusLabels[state.status]} · ${payload.sectorLabels[state.sector]} · ${payload.volumeLabels[state.volume]}`;
       }
@@ -1573,6 +1771,12 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       }
       if (printExp) {
         printExp.textContent = `Jusqu'à ${formatEur(exposure.maxEmissionPenaltyYear)}/an (+ 500 € réception)`;
+      }
+      if (printTco) {
+        const items = tco.rows
+          .map((r) => `#${r.rank} ${r.platformName} : ${r.isCustomQuote ? "Sur devis" : formatEur(r.total3Years)} (${r.deltaTag})`)
+          .join(" · ");
+        printTco.innerHTML = `<strong class="uppercase text-slate-600">Projection TCO 36 mois (${escapeHtml(tco.unitLabel)}) :</strong> ${escapeHtml(items)}`;
       }
 
       const headingEl = document.getElementById("sim-results-heading");
@@ -1642,6 +1846,12 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           const delta = buildComparativeDelta(rec, idx, top3);
           const micro = getOfferMicroCopy(rec, state.recoversVat, isTop1, state.status);
           const goHref = buildDynamicGoHref(rec.platform.id, payload.placement);
+          const tcoRow = tco.rows[idx];
+          const tcoChipStr = tcoRow
+            ? tcoRow.isCustomQuote
+              ? "3 ans : sur devis"
+              : `3 ans : ${formatEur(tcoRow.total3Years)}`
+            : null;
 
           const deltaToneClass =
             delta.tone === "emerald"
@@ -1665,7 +1875,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
             const mainPrice = rec.effectiveAnnualCost === 0 ? "0 €" : formatEur(rec.effectiveAnnualCost);
             const mainUnit = state.recoversVat ? " HT/an" : " TTC/an";
             const priceTone = rec.effectiveAnnualCost === 0 ? "text-emerald-700" : "text-slate-950";
-            const sizeCls = isTop1 ? "text-lg sm:text-xl" : "text-base sm:text-lg";
+            const sizeCls = isTop1 ? "text-lg sm:text-[19px]" : "text-[15px] sm:text-base";
             const subLine =
               rec.annualCostTtc === 0
                 ? "0 € HT · 0 € TTC"
@@ -1681,14 +1891,11 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           }
 
           const cardClass = isTop1
-            ? "rounded-xl border border-blue-600/35 bg-white p-3.5 ring-1 ring-blue-600/10 shadow-[0_8px_24px_-12px_rgba(29,78,216,0.18)] transition-all"
-            : "rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 transition-all hover:border-slate-300";
+            ? "rounded-xl border border-blue-600/35 bg-white p-3 ring-1 ring-blue-600/10 shadow-[0_8px_24px_-12px_rgba(29,78,216,0.18)] transition-all"
+            : "rounded-xl border border-slate-200 bg-white px-3 py-2 transition-all hover:border-slate-300";
           const rankClass = isTop1
             ? "font-mono-num inline-flex h-5 shrink-0 items-center rounded bg-blue-700 px-1.5 text-[11px] font-bold text-white"
             : "font-mono-num inline-flex h-5 shrink-0 items-center rounded bg-slate-100 px-1.5 text-[11px] font-bold text-slate-700";
-          const ctaClass = isTop1
-            ? "btn-primary max-w-full !px-3.5 text-xs lg:!min-h-[36px]"
-            : "btn-secondary max-w-full !px-3.5 text-xs lg:!min-h-[36px]";
 
           const strengthsHtml = rec.fitReasons
             .slice(0, 2)
@@ -1706,52 +1913,88 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
             )
             .join("");
 
-          const criteriaBlock = isTop1
-            ? `
-              <div class="mt-2.5 grid gap-2 border-t border-slate-100 pt-2 text-xs sm:grid-cols-2">
-                <div>
-                  <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Points forts</p>
-                  <ul class="mt-1 space-y-0.5 text-slate-700">${strengthsHtml}</ul>
-                </div>
-                <div>
-                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Limites honnêtes</p>
-                  <ul class="mt-1 space-y-0.5 text-slate-600">${tradeoffsHtml}</ul>
-                </div>
-              </div>
-            `
-            : `
-              <details class="mt-1.5 text-xs">
-                <summary class="no-print cursor-pointer list-none font-medium text-blue-700 hover:underline">Comparer les critères ▾</summary>
-                <div class="mt-2 grid gap-2 border-t border-slate-100 pt-2 sm:grid-cols-2">
-                  <div>
-                    <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Points forts</p>
-                    <ul class="mt-1 space-y-0.5 text-slate-700">${strengthsHtml}</ul>
-                  </div>
-                  <div>
-                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Limites honnêtes</p>
-                    <ul class="mt-1 space-y-0.5 text-slate-600">${tradeoffsHtml}</ul>
-                  </div>
-                </div>
-              </details>
-            `;
-
           const consolidationHtml = micro.consolidationBadge
-            ? `<div class="mt-2 rounded-lg border border-amber-200 bg-amber-50/60 px-2.5 py-1 text-[11px] font-medium text-amber-900">${escapeHtml(micro.consolidationBadge)}</div>`
+            ? `<div class="mt-1.5 rounded-lg border border-amber-200 bg-amber-50/60 px-2.5 py-1 text-[11px] font-medium text-amber-900">${escapeHtml(micro.consolidationBadge)}</div>`
             : "";
 
           const partnerPill = link.isAffiliate
             ? `<span class="whitespace-nowrap rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-500" title="Lien partenaire sans surcoût (Décret 2017-1434)">Partenaire</span>`
             : "";
 
+          const tcoChipBtn = tcoChipStr
+            ? `<button type="button" data-open-tco class="tco-chip" title="Voir la projection TCO détaillée sur 36 mois">${escapeHtml(tcoChipStr)}</button>`
+            : "";
+
+          const bodyHtml = isTop1
+            ? `
+              <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                <div class="flex min-w-[90px] flex-1 items-center gap-2">
+                  <div class="score-bar-track">
+                    <div class="score-bar-fill" style="width:${rec.score}%;background-color:${brand.accent};"></div>
+                  </div>
+                  <span class="font-mono-num shrink-0 whitespace-nowrap text-[11px] font-semibold text-slate-700">${rec.score}/100</span>
+                </div>
+                ${tcoChipBtn}
+                <span class="tabular-nums inline-flex whitespace-nowrap items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${deltaToneClass}">${escapeHtml(delta.label)}</span>
+              </div>
+              <div class="mt-2 grid gap-2 border-t border-slate-100 pt-1.5 text-[11.5px] sm:grid-cols-2">
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Points forts</p>
+                  <ul class="mt-0.5 space-y-0.5 text-slate-700">${strengthsHtml}</ul>
+                </div>
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Limites honnêtes</p>
+                  <ul class="mt-0.5 space-y-0.5 text-slate-600">${tradeoffsHtml}</ul>
+                </div>
+              </div>
+              <div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5">
+                <span class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                  <span class="leading-snug">${escapeHtml(micro.frictionReducer)}</span>
+                  ${partnerPill}
+                </span>
+                <a href="${escapeHtml(goHref)}" target="_blank" rel="${escapeHtml(link.rel)}" data-out="${escapeHtml(rec.platform.id)}:${escapeHtml(payload.placement)}" class="btn-primary max-w-full !px-3.5 text-xs lg:!min-h-[34px]">
+                  <span class="hidden sm:inline">${escapeHtml(micro.ctaDesktop)}</span>
+                  <span class="sm:hidden">${escapeHtml(micro.ctaMobile)}</span>
+                </a>
+              </div>
+            `
+            : `
+              <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5">
+                <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+                  <span class="font-mono-num whitespace-nowrap font-semibold text-slate-700">${rec.score}/100</span>
+                  <span class="tabular-nums inline-flex whitespace-nowrap items-center rounded border px-1.5 py-0.5 text-[10.5px] font-semibold ${deltaToneClass}">${escapeHtml(delta.label)}</span>
+                  ${tcoChipBtn}
+                  ${partnerPill}
+                </div>
+                <a href="${escapeHtml(goHref)}" target="_blank" rel="${escapeHtml(link.rel)}" data-out="${escapeHtml(rec.platform.id)}:${escapeHtml(payload.placement)}" class="btn-secondary max-w-full shrink-0 !px-3 text-xs lg:!min-h-[32px]">
+                  <span class="hidden sm:inline">${escapeHtml(micro.ctaDesktop)}</span>
+                  <span class="sm:hidden">${escapeHtml(micro.ctaMobile)}</span>
+                </a>
+              </div>
+              <details class="mt-0.5 text-xs">
+                <summary class="no-print cursor-pointer list-none text-[11px] font-medium text-blue-700 hover:underline">Critères &amp; limites (${escapeHtml(micro.frictionReducer.split(" · ")[0])}) ▾</summary>
+                <div class="mt-1.5 grid gap-2 border-t border-slate-100 pt-1.5 sm:grid-cols-2">
+                  <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Points forts</p>
+                    <ul class="mt-0.5 space-y-0.5 text-slate-700">${strengthsHtml}</ul>
+                  </div>
+                  <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Limites honnêtes</p>
+                    <ul class="mt-0.5 space-y-0.5 text-slate-600">${tradeoffsHtml}</ul>
+                  </div>
+                </div>
+              </details>
+            `;
+
           return `
             <article class="${cardClass}">
               <div class="flex items-start justify-between gap-2.5">
                 <div class="flex min-w-0 flex-1 items-center gap-2.5">
-                  <span class="inline-flex shrink-0">${renderBrandMarkSvg(rec.platform.id, isTop1 ? 34 : 30)}</span>
+                  <span class="inline-flex shrink-0">${renderBrandMarkSvg(rec.platform.id, isTop1 ? 32 : 28)}</span>
                   <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-1.5">
                       <span class="${rankClass}">#${idx + 1}</span>
-                      <h3 class="text-[15px] font-bold tracking-tight text-slate-950">${escapeHtml(rec.platform.name)}</h3>
+                      <h3 class="text-[14.5px] font-bold tracking-tight text-slate-950">${escapeHtml(rec.platform.name)}</h3>
                       <span class="hidden sm:inline-flex">${badgeHtml}</span>
                     </div>
                     <p class="mt-0.5 truncate text-xs text-slate-600">
@@ -1765,57 +2008,64 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                   ${priceBlockHtml}
                 </div>
               </div>
-              <div class="mt-2 flex flex-wrap items-center gap-1.5 sm:hidden">
+              <div class="mt-1.5 flex flex-wrap items-center gap-1.5 sm:hidden">
                 ${badgeHtml}
                 <span class="whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600">${escapeHtml(rec.badgeLabel)}</span>
               </div>
               ${consolidationHtml}
-              <div class="mt-2 flex flex-wrap items-center gap-2">
-                <div class="flex min-w-[100px] flex-1 items-center gap-2">
-                  <div class="score-bar-track">
-                    <div class="score-bar-fill" style="width:${rec.score}%;background-color:${isTop1 ? brand.accent : "#94A3B8"};"></div>
-                  </div>
-                  <span class="font-mono-num shrink-0 whitespace-nowrap text-[11px] font-semibold text-slate-700">${rec.score}/100</span>
-                </div>
-                <span class="tabular-nums inline-flex whitespace-nowrap items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${deltaToneClass}">${escapeHtml(delta.label)}</span>
-              </div>
-              ${criteriaBlock}
-              <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
-                <span class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
-                  <span class="leading-snug">${escapeHtml(micro.frictionReducer)}</span>
-                  ${partnerPill}
-                </span>
-                <a href="${escapeHtml(goHref)}" target="_blank" rel="${escapeHtml(link.rel)}" data-out="${escapeHtml(rec.platform.id)}:${escapeHtml(payload.placement)}" class="${ctaClass}">
-                  <span class="hidden sm:inline">${escapeHtml(micro.ctaDesktop)}</span>
-                  <span class="sm:hidden">${escapeHtml(micro.ctaMobile)}</span>
-                </a>
-              </div>
+              ${bodyHtml}
             </article>
           `;
         })
         .join("");
     }
 
-    // 3-Tab Right-Column Cockpit View Switcher (Top 3 | Courbe 12m | Échéancier)
+    // 4-Tab Right-Column Cockpit View Switcher (Top 3 | TCO 3 ans | 12 mois | 2027)
     const tabBtns = document.querySelectorAll<HTMLButtonElement>("[data-sim-tab]");
     const panelTop3 = document.getElementById("sim-panel-top3");
+    const panelTco = document.getElementById("sim-panel-tco");
     const panelCurve = document.getElementById("sim-panel-curve");
     const panelTimeline = document.getElementById("sim-panel-timeline");
     const lowerBand = document.getElementById("sim-dataviz-band");
 
+    function activateTab(target: string) {
+      tabBtns.forEach((b) => {
+        const active = b.dataset.simTab === target;
+        b.setAttribute("aria-pressed", active ? "true" : "false");
+        b.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      if (panelTop3) panelTop3.classList.toggle("hidden", target !== "top3");
+      if (panelTco) panelTco.classList.toggle("hidden", target !== "tco");
+      if (panelCurve) panelCurve.classList.toggle("hidden", target !== "curve");
+      if (panelTimeline) panelTimeline.classList.toggle("hidden", target !== "timeline");
+      if (lowerBand) lowerBand.classList.toggle("hidden", target !== "top3");
+    }
+
     tabBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         const target = btn.dataset.simTab;
-        if (!target) return;
-        tabBtns.forEach((b) => {
-          const active = b.dataset.simTab === target;
-          b.setAttribute("aria-pressed", active ? "true" : "false");
-          b.setAttribute("aria-selected", active ? "true" : "false");
-        });
-        if (panelTop3) panelTop3.classList.toggle("hidden", target !== "top3");
-        if (panelCurve) panelCurve.classList.toggle("hidden", target !== "curve");
-        if (panelTimeline) panelTimeline.classList.toggle("hidden", target !== "timeline");
-        if (lowerBand) lowerBand.classList.toggle("hidden", target !== "top3");
+        if (target) activateTab(target);
+      });
+    });
+
+    // Clicking any "3 ans : X €" podium chip opens the dedicated TCO 3 ans tab directly
+    const resultsListEl = document.getElementById("sim-results-list");
+    if (resultsListEl && panelTco) {
+      resultsListEl.addEventListener("click", (ev) => {
+        const chip = (ev.target as HTMLElement | null)?.closest("[data-open-tco]");
+        if (chip) activateTab("tco");
+      });
+    }
+
+    // 3-Year TCO scenario switcher ("Périmètre constant" vs "Si ajout options / paliers")
+    document.querySelectorAll<HTMLButtonElement>("[data-tco-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.tcoMode;
+        if (mode === "evolution" || mode === "stable") {
+          tcoMode = mode;
+          syncUrlHash();
+          render(true);
+        }
       });
     });
 
@@ -1917,6 +2167,29 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
     if (printBtn) {
       printBtn.addEventListener("click", () => {
         window.print();
+      });
+    }
+
+    const copyMemoBtn = document.getElementById("sim-copy-memo-btn");
+    const copyMemoLabel = document.getElementById("sim-copy-memo-label");
+    if (copyMemoBtn && copyMemoLabel) {
+      copyMemoBtn.addEventListener("click", async () => {
+        const shareUrl = buildCleanShareUrl();
+        const top3Now = simulateRecommendations(state, 3);
+        const mig = analyzeCurrentTool(currentTool, top3Now, state.recoversVat);
+        const migLine = mig ? `${mig.toolLabel} (${mig.badge}) — ${mig.action}` : null;
+        const memoTxt = buildExecutiveMemoText(state, top3Now, shareUrl, migLine, tcoMode, payload.lastVerified);
+        try {
+          await navigator.clipboard.writeText(memoTxt);
+          copyMemoLabel.textContent = "Mémo copié";
+          announceStatus("Mémo décisionnel copié pour votre expert-comptable.");
+        } catch {
+          copyMemoLabel.textContent = "Ouvrir PDF";
+          window.print();
+        }
+        setTimeout(() => {
+          copyMemoLabel.textContent = "Mémo comptable";
+        }, 2200);
       });
     }
 
