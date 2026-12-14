@@ -7,7 +7,7 @@
   var statusMsg = document.getElementById("emb-status-msg");
   if (!codeBox) return;
 
-  var origin = window.location.origin.indexOf("http") === 0 ? window.location.origin : "https://barometre-facturx.fr";
+  var origin = window.location.origin.indexOf("http") === 0 ? window.location.origin : "https://barometre-facturx.com";
 
   function updateSnippet() {
     var raw = refInput ? refInput.value : "partenaire";

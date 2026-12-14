@@ -1,6 +1,6 @@
 # Pack d'Onboarding Affiliation & Monétisation — Baromètre Factur-X
 
-> **Site live en production :** `https://facturx-metiers-2027.pages.dev/` (GitHub : `https://github.com/HamzaQai/facturx-metiers-2027` · Cloudflare Pages 0 €/mois · mise à jour automatique à chaque `git push`).  
+> **Site live en production :** `https://barometre-facturx.com/` (miroir Pages : `https://facturx-metiers-2027.pages.dev/` · GitHub : `https://github.com/HamzaQai/facturx-metiers-2027` · Cloudflare Pages 0 €/mois · mise à jour automatique à chaque `git push`).  
 > **Dernière vérification des programmes :** 13 décembre 2026 (`config/affiliates.json`).
 
 ---
@@ -24,7 +24,7 @@
 ## 2. Pitch Éditeur Prêt à Copier-Coller (Affilae, Axonaut, Freebe)
 
 > **Nom du média :** Baromètre Factur-X (édité par Intelliacore)  
-> **URL :** `https://facturx-metiers-2027.pages.dev/` *(à mettre à jour avec le domaine définitif dès l'achat)*  
+> **URL :** `https://barometre-facturx.com/`  
 > **Thématique :** Comparateur indépendant & simulateur 4 clics des Plateformes Agréées (PA / ex-PDP) pour la réforme Factur-X 2026–2027.  
 > **Description (copier-coller dans les candidatures) :**  
 > *Baromètre Factur-X est un comparateur éditorial indépendant dédié à la réforme de la facturation électronique 2026–2027 (55 pages statiques, 28 guides micro-métiers BTP/IT/Santé/Commerce/Architecture, 12 duels, calculateur d'amendes CGI et simulateur 4 clics 100 % navigateur). Toutes les données sont vérifiées sur le registre officiel DGFiP (impots.gouv.fr) et les grilles publiques des éditeurs, avec transparence stricte L.111-7 / D.111-7. Acquisition 100 % organique SEO & GEO (ChatGPT Search / Perplexity / Google), zéro achat de marque SEA (Google Ads), zéro pop-up agressif, zéro collecte de données personnelles.*
