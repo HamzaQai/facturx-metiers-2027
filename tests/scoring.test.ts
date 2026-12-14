@@ -27,7 +27,8 @@ import {
   getTimelineProgress,
   getOfferMicroCopy,
 } from "../src/lib/scoring.ts";
-import { onRequestGet as goRedirectHandler } from "../functions/go/[partner].js";
+import { handlePartnerRedirect } from "../src/lib/go-redirect.js";
+import fs from "node:fs";
 import { SITE, getPenaltyScheduleForDate, safeJsonSerialize } from "../src/config/site.ts";
 import { analyzeCurrentTool } from "../src/lib/migration.ts";
 
@@ -380,6 +381,11 @@ describe("Super Board V3 Scoring Invariants (1 536 combinations) & Dated CGI Leg
   });
 
   it("serves allowlisted 302 redirects and 0-PII CLICK_METRICS from Cloudflare Function /go/[partner]", async () => {
+    // Regression guard: Cloudflare Pages uses wrangler 3.x (esbuild) which rejects ES2025 `with { type: "json" }`
+    const fnSource = fs.readFileSync("functions/go/[partner].js", "utf-8");
+    assert.ok(!fnSource.includes("with {"), "functions/go/[partner].js must stay compatible with Cloudflare Pages wrangler 3.x");
+
+    const affData = getAllAffiliateMeta();
     const recorded: unknown[] = [];
     const mockEnv = {
       CLICK_METRICS: {
@@ -387,11 +393,14 @@ describe("Super Board V3 Scoring Invariants (1 536 combinations) & Dated CGI Leg
       },
     };
 
-    const resAbby = await goRedirectHandler({
-      params: { partner: "abby" },
-      request: new Request("https://barometre-facturx.com/go/abby?p=home-simulator&s=micro&m=btp"),
-      env: mockEnv,
-    });
+    const resAbby = handlePartnerRedirect(
+      {
+        params: { partner: "abby" },
+        request: new Request("https://barometre-facturx.com/go/abby?p=home-simulator&s=micro&m=btp"),
+        env: mockEnv,
+      },
+      affData
+    );
     assert.equal(resAbby.status, 302);
     const loc = resAbby.headers.get("Location") ?? "";
     assert.ok(loc.startsWith("https://lb.affilae.com/r/"));
@@ -407,21 +416,27 @@ describe("Super Board V3 Scoring Invariants (1 536 combinations) & Dated CGI Leg
     });
 
     // Embed ref override on active affiliate
-    const resEmbed = await goRedirectHandler({
-      params: { partner: "abby" },
-      request: new Request("https://barometre-facturx.com/go/abby?p=embed&s=micro&m=it_freelance&ref=cma-92"),
-      env: mockEnv,
-    });
+    const resEmbed = handlePartnerRedirect(
+      {
+        params: { partner: "abby" },
+        request: new Request("https://barometre-facturx.com/go/abby?p=embed&s=micro&m=it_freelance&ref=cma-92"),
+        env: mockEnv,
+      },
+      affData
+    );
     assert.equal(resEmbed.status, 302);
     const embedLp = new URL(new URL(resEmbed.headers.get("Location") ?? "").searchParams.get("lp") ?? "");
     assert.equal(embedLp.searchParams.get("utm_content"), "embed-cma-92");
 
     // Unknown partner blocked with 404 (zero open redirect)
-    const res404 = await goRedirectHandler({
-      params: { partner: "evil-site" },
-      request: new Request("https://barometre-facturx.com/go/evil-site?p=test"),
-      env: mockEnv,
-    });
+    const res404 = handlePartnerRedirect(
+      {
+        params: { partner: "evil-site" },
+        request: new Request("https://barometre-facturx.com/go/evil-site?p=test"),
+        env: mockEnv,
+      },
+      affData
+    );
     assert.equal(res404.status, 404);
   });
 
