@@ -14,6 +14,8 @@ import {
   getPartnerLink,
   getAllAffiliateMeta,
   validatePartnerConfig,
+  appendAttributionToUrl,
+  buildGoHref,
 } from "../src/lib/affiliates.ts";
 import {
   simulateRecommendations,
@@ -23,7 +25,9 @@ import {
   normalizeVolume,
   buildVolumeCostCurve,
   getTimelineProgress,
+  getOfferMicroCopy,
 } from "../src/lib/scoring.ts";
+import { onRequestGet as goRedirectHandler } from "../functions/go/[partner].js";
 import { SITE, getPenaltyScheduleForDate, safeJsonSerialize } from "../src/config/site.ts";
 import { analyzeCurrentTool } from "../src/lib/migration.ts";
 
@@ -338,5 +342,119 @@ describe("Super Board V3 Scoring Invariants (1 536 combinations) & Dated CGI Leg
 
     const otherV = analyzeCurrentTool("other_non_pa", sampleTop3, false);
     assert.equal(otherV?.tone, "amber");
+  });
+
+  it("propagates utm_content cleanly on active affiliates (Affilae lp=, Axonaut, Freebe Rewardful) and embeds", () => {
+    // Abby is LIVE on Affilae: must keep lb.affilae.com, clean ASCII utm_source inside lp=, and inject utm_content
+    const abbyHome = getPartnerLink("abby", "home-simulator", { status: "micro", sector: "btp" });
+    assert.equal(abbyHome.isAffiliate, true);
+    assert.equal(abbyHome.rel, "sponsored noopener noreferrer");
+    assert.ok(abbyHome.goHref.startsWith("/go/abby?"));
+    assert.ok(abbyHome.goHref.includes("p=home-simulator"));
+    assert.ok(abbyHome.goHref.includes("s=micro"));
+    assert.ok(abbyHome.goHref.includes("m=btp"));
+
+    const abbyParsed = new URL(abbyHome.href);
+    assert.equal(abbyParsed.hostname, "lb.affilae.com");
+    const lpUrl = new URL(abbyParsed.searchParams.get("lp") ?? "");
+    assert.equal(lpUrl.searchParams.get("utm_source"), "barometre-facturx");
+    assert.equal(lpUrl.searchParams.get("utm_content"), "home-simulator");
+    assert.ok(!abbyHome.href.includes("%C3%A8") && !abbyHome.href.includes("%E2%80%91"), "Non-ASCII utm_source leak in Abby lp=");
+
+    // Embed ref must also propagate into active affiliate lp=
+    const abbyEmbed = getPartnerLink("abby", "embed", { embedRef: "cabinet-dupont" });
+    const abbyEmbedLp = new URL(new URL(abbyEmbed.href).searchParams.get("lp") ?? "");
+    assert.equal(abbyEmbedLp.searchParams.get("utm_content"), "embed-cabinet-dupont");
+    assert.ok(abbyEmbed.goHref.includes("ref=cabinet-dupont"));
+
+    // Axonaut direct affiliate link & Freebe Rewardful (?via=...) preserve affiliate params + add utm_content
+    const axoUrl = new URL(appendAttributionToUrl("https://axonaut.com/?a=12345", "metier-artisan-btp", true));
+    assert.equal(axoUrl.searchParams.get("a"), "12345");
+    assert.equal(axoUrl.searchParams.get("utm_content"), "metier-artisan-btp");
+
+    const freebeUrl = new URL(appendAttributionToUrl("https://www.freebe.me/?via=barometre", "duel-abby-vs-freebe", true));
+    assert.equal(freebeUrl.searchParams.get("via"), "barometre");
+    assert.equal(freebeUrl.searchParams.get("utm_content"), "duel-abby-vs-freebe");
+
+    assert.equal(buildGoHref("qonto", "home-simulator", { status: "sarl_sas", sector: "btp" }), "/go/qonto?p=home-simulator&s=sarl_sas&m=btp");
+  });
+
+  it("serves allowlisted 302 redirects and 0-PII CLICK_METRICS from Cloudflare Function /go/[partner]", async () => {
+    const recorded: unknown[] = [];
+    const mockEnv = {
+      CLICK_METRICS: {
+        writeDataPoint: (dp: unknown) => recorded.push(dp),
+      },
+    };
+
+    const resAbby = await goRedirectHandler({
+      params: { partner: "abby" },
+      request: new Request("https://barometre-facturx.com/go/abby?p=home-simulator&s=micro&m=btp"),
+      env: mockEnv,
+    });
+    assert.equal(resAbby.status, 302);
+    const loc = resAbby.headers.get("Location") ?? "";
+    assert.ok(loc.startsWith("https://lb.affilae.com/r/"));
+    const locLp = new URL(new URL(loc).searchParams.get("lp") ?? "");
+    assert.equal(locLp.searchParams.get("utm_source"), "barometre-facturx");
+    assert.equal(locLp.searchParams.get("utm_content"), "home-simulator");
+    assert.equal(resAbby.headers.get("X-Robots-Tag"), "noindex, nofollow");
+    assert.equal(recorded.length, 1);
+    assert.deepEqual(recorded[0], {
+      blobs: ["abby", "home-simulator", "micro", "btp", "direct", "affiliate"],
+      doubles: [1],
+      indexes: ["abby"],
+    });
+
+    // Embed ref override on active affiliate
+    const resEmbed = await goRedirectHandler({
+      params: { partner: "abby" },
+      request: new Request("https://barometre-facturx.com/go/abby?p=embed&s=micro&m=it_freelance&ref=cma-92"),
+      env: mockEnv,
+    });
+    assert.equal(resEmbed.status, 302);
+    const embedLp = new URL(new URL(resEmbed.headers.get("Location") ?? "").searchParams.get("lp") ?? "");
+    assert.equal(embedLp.searchParams.get("utm_content"), "embed-cma-92");
+
+    // Unknown partner blocked with 404 (zero open redirect)
+    const res404 = await goRedirectHandler({
+      params: { partner: "evil-site" },
+      request: new Request("https://barometre-facturx.com/go/evil-site?p=test"),
+      env: mockEnv,
+    });
+    assert.equal(res404.status, 404);
+  });
+
+  it("generates tailored high-conversion micro-copy for Abby and Axonaut without biasing ranking", () => {
+    const abbyRec = scorePlatform(PLATFORM_MAP["abby"], {
+      status: "micro",
+      sector: "btp",
+      volume: "1-10",
+      needsBank: false,
+      hasAccountant: false,
+      recoversVat: false,
+    });
+    assert.ok(abbyRec);
+    const abbyCopy = getOfferMicroCopy(abbyRec, false, true, "micro");
+    assert.ok(abbyCopy.ctaDesktop.includes("Ouvrir Abby gratuit (0 € · URSSAF)"));
+    assert.ok(abbyCopy.frictionReducer.includes("Sans CB"));
+
+    const abbySarlCopy = getOfferMicroCopy(abbyRec, true, true, "sarl_sas");
+    assert.ok(abbySarlCopy.ctaDesktop.includes("Ouvrir Abby gratuit (0 € · PA)"));
+    assert.ok(!abbySarlCopy.ctaDesktop.includes("URSSAF"));
+
+    const axoRec = scorePlatform(PLATFORM_MAP["axonaut"], {
+      status: "sarl_sas",
+      sector: "btp",
+      volume: "11-50",
+      needsBank: false,
+      hasAccountant: true,
+      recoversVat: true,
+    });
+    assert.ok(axoRec);
+    const axoCopy = getOfferMicroCopy(axoRec, true, false);
+    assert.ok(axoCopy.ctaDesktop.includes("Essai gratuit 15j Axonaut"));
+    assert.ok(axoCopy.consolidationBadge?.includes("CRM + Devis + Facturation + PA"));
+    assert.ok(axoCopy.frictionReducer.includes("15 jours"));
   });
 });

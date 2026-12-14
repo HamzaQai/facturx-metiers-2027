@@ -28,13 +28,24 @@ const entryB = [...pB.tiers].sort((a, b) => a.annualTtc - b.annualTtc)[0];
 const otherDuels = COMPARATIFS.filter((c) => c.slug !== duel.slug).slice(0, 4);
 
 const ctaA =
-  entryA.annualTtc === 0
-    ? `Démarrer sur ${pA.name} · 0 €\u00a0→`
-    : `Voir ${pA.name} · dès ${formatEur(entryA.monthlyHtAnnualBilling)} HT/m\u00a0→`;
+  pA.id === "abby"
+    ? "Ouvrir Abby gratuit (0 € · URSSAF)\u00a0→"
+    : pA.id === "axonaut"
+      ? "Essai gratuit 15j Axonaut\u00a0→"
+      : entryA.annualTtc === 0
+        ? `Démarrer sur ${pA.name} · 0 €\u00a0→`
+        : `Voir ${pA.name} · dès ${formatEur(entryA.monthlyHtAnnualBilling)} HT/m\u00a0→`;
 const ctaB =
-  entryB.annualTtc === 0
-    ? `Démarrer sur ${pB.name} · 0 €\u00a0→`
-    : `Voir ${pB.name} · dès ${formatEur(entryB.monthlyHtAnnualBilling)} HT/m\u00a0→`;
+  pB.id === "abby"
+    ? "Ouvrir Abby gratuit (0 € · URSSAF)\u00a0→"
+    : pB.id === "axonaut"
+      ? "Essai gratuit 15j Axonaut\u00a0→"
+      : entryB.annualTtc === 0
+        ? `Démarrer sur ${pB.name} · 0 €\u00a0→`
+        : `Voir ${pB.name} · dès ${formatEur(entryB.monthlyHtAnnualBilling)} HT/m\u00a0→`;
+const hasZeroVsPaid =
+  (entryA.annualTtc === 0 && entryB.annualTtc > 0) ||
+  (entryB.annualTtc === 0 && entryA.annualTtc > 0);
 
 const jsonLd = [
   {
@@ -90,6 +101,31 @@ const jsonLd = [
       <div class="mt-5 rounded-xl border border-slate-200 border-l-2 border-l-blue-700 bg-[#FAFBFC] p-5">
         <p class="eyebrow">Verdict direct</p>
         <p class="mt-1.5 text-sm leading-relaxed text-slate-800 sm:text-[15px]">{duel.directVerdict}</p>
+        <div class="mt-4 flex flex-wrap items-center gap-2.5 border-t border-slate-200/70 pt-3.5">
+          <a
+            href={linkA.goHref}
+            target="_blank"
+            rel={linkA.rel}
+            data-out={`${pA.id}:duel-top-${duel.slug}`}
+            class="btn-primary !whitespace-normal text-center text-xs sm:!whitespace-nowrap"
+          >
+            {ctaA}
+          </a>
+          <a
+            href={linkB.goHref}
+            target="_blank"
+            rel={linkB.rel}
+            data-out={`${pB.id}:duel-top-${duel.slug}`}
+            class="btn-secondary !whitespace-normal text-center text-xs sm:!whitespace-nowrap"
+          >
+            {hasZeroVsPaid && entryB.annualTtc > 0 ? `Alternative complète : ${pB.name}\u00a0→` : ctaB}
+          </a>
+          <span class="text-xs text-slate-500">
+            {linkA.isAffiliate || linkB.isAffiliate
+              ? "Inclut un lien partenaire (sans surcoût)"
+              : "Liens directs éditeurs"}
+          </span>
+        </div>
       </div>
     </header>
 
@@ -178,11 +214,22 @@ const jsonLd = [
           </ul>
         </div>
         <div class="mt-6 border-t border-slate-100 pt-4">
-          <a href={linkA.href} target="_blank" rel={linkA.rel} data-out={`${pA.id}:duel-${duel.slug}`} class="btn-primary w-full text-xs">
+          {pA.id === "axonaut" && (
+            <p class="mb-2.5 rounded-lg bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-700">
+              Tout-en-un : CRM + Devis + Facturation + PA · remplace ~80 €/m d'outils séparés
+            </p>
+          )}
+          <a href={linkA.goHref} target="_blank" rel={linkA.rel} data-out={`${pA.id}:duel-${duel.slug}`} class="btn-primary w-full text-xs">
             {ctaA}
           </a>
           <p class="mt-2 text-center text-xs text-slate-500">
-            {linkA.isAffiliate ? "Lien partenaire (sans surcoût)" : "Lien direct éditeur"}
+            {pA.id === "abby"
+              ? "Sans CB · PA DGFiP incluse · Compte pro dès 9–15 € HT/m"
+              : pA.id === "axonaut"
+                ? "Essai gratuit 15 jours · sans engagement"
+                : linkA.isAffiliate
+                  ? "Lien partenaire (sans surcoût)"
+                  : "Lien direct éditeur"}
           </p>
         </div>
       </div>
@@ -212,11 +259,22 @@ const jsonLd = [
           </ul>
         </div>
         <div class="mt-6 border-t border-slate-100 pt-4">
-          <a href={linkB.href} target="_blank" rel={linkB.rel} data-out={`${pB.id}:duel-${duel.slug}`} class="btn-primary w-full text-xs">
+          {pB.id === "axonaut" && (
+            <p class="mb-2.5 rounded-lg bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-700">
+              Tout-en-un : CRM + Devis + Facturation + PA · remplace ~80 €/m d'outils séparés
+            </p>
+          )}
+          <a href={linkB.goHref} target="_blank" rel={linkB.rel} data-out={`${pB.id}:duel-${duel.slug}`} class="btn-primary w-full text-xs">
             {ctaB}
           </a>
           <p class="mt-2 text-center text-xs text-slate-500">
-            {linkB.isAffiliate ? "Lien partenaire (sans surcoût)" : "Lien direct éditeur"}
+            {pB.id === "abby"
+              ? "Sans CB · PA DGFiP incluse · Compte pro dès 9–15 € HT/m"
+              : pB.id === "axonaut"
+                ? "Essai gratuit 15 jours · sans engagement"
+                : linkB.isAffiliate
+                  ? "Lien partenaire (sans surcoût)"
+                  : "Lien direct éditeur"}
           </p>
         </div>
       </div>

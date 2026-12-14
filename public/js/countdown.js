@@ -37,15 +37,4 @@
       window.dispatchEvent(new CustomEvent("bfx-theme-change", { detail: { dark: nextDark } }));
     });
   }
-
-  document.addEventListener("click", function (ev) {
-    var targetEl = ev.target;
-    if (!targetEl || !targetEl.closest) return;
-    var anchor = targetEl.closest("a[data-out]");
-    if (!anchor) return;
-    var tag = anchor.getAttribute("data-out");
-    if (tag && window.goatcounter && typeof window.goatcounter.count === "function") {
-      window.goatcounter.count({ path: "outbound/" + tag, title: tag, event: true });
-    }
-  });
 })();

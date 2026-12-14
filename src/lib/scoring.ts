@@ -818,6 +818,108 @@ export function getTimelineProgress(now: Date = new Date()): TimelineProgressInf
   return { percentElapsed, daysUntil2027, todayHumanFr };
 }
 
+export interface OfferMicroCopy {
+  /** Concrete friction reducer replacing repetitive "Vérifié le ... Lien direct éditeur" noise */
+  frictionReducer: string;
+  /** Optional honest factual consolidation badge (e.g. Axonaut all-in-one CRM + Devis + Facturation + PA) */
+  consolidationBadge: string | null;
+  /** Conversion-sharpened CTA label (short enough to stay single-line at 390px) */
+  ctaDesktop: string;
+  ctaMobile: string;
+}
+
+export function getOfferMicroCopy(
+  rec: ScoredRecommendation,
+  recoversVat: boolean,
+  isTop1: boolean,
+  status?: LegalStatus
+): OfferMicroCopy {
+  const id = rec.platform.id;
+  const name = rec.platform.name;
+  const cost = rec.effectiveAnnualCost;
+  const unit = recoversVat ? "HT" : "TTC";
+
+  let frictionReducer = "PA conforme Factur-X · sans engagement annuel requis";
+  let consolidationBadge: string | null = null;
+
+  switch (id) {
+    case "abby":
+      frictionReducer =
+        cost === 0
+          ? "Sans CB · PA DGFiP · Compte pro dès 9 € HT/m"
+          : "PA DGFiP + API URSSAF · remise annuelle jusqu'à -20 %";
+      break;
+    case "axonaut":
+      consolidationBadge = "Tout-en-un : CRM + Devis + Facturation + PA · remplace ~80 €/m d'outils";
+      frictionReducer = "Essai gratuit 15 jours · sans CB · CRM + Devis + PA inclus";
+      break;
+    case "tiime":
+      frictionReducer =
+        cost === 0
+          ? "0 € sans CB · PA DGFiP illimitée · 3 000+ cabinets"
+          : "Essai gratuit 60 jours · IBAN FR + synchro comptable";
+      break;
+    case "indy":
+      frictionReducer =
+        cost === 0
+          ? "0 € sans CB · PA DGFiP + compte pro IBAN FR inclus"
+          : "Sans engagement disponible · déclarations fiscales auto";
+      break;
+    case "qonto":
+      frictionReducer =
+        cost === 0
+          ? "PA Facturation 0 € · sans ouvrir de compte bancaire"
+          : "Essai gratuit 30 jours · IBAN FR + cartes d'équipe";
+      break;
+    case "shine":
+      frictionReducer =
+        cost === 0
+          ? "Compte pro 0 € + PA DGFiP · ouverture en 10 min"
+          : "Sans engagement dispo · dépôt chèques & espèces";
+      break;
+    case "pennylane":
+      frictionReducer = rec.isCustomQuoteVolume
+        ? "PA DGFiP · grille volume PME sur devis (> 1 200 fact./an)"
+        : "PA DGFiP · synchro temps réel 3 000+ cabinets comptables";
+      break;
+    case "freebe":
+      frictionReducer = "Essai gratuit 30 jours sans CB · URSSAF + suivi TJM";
+      break;
+    case "henrri":
+      frictionReducer = "0 € illimité · gardez votre banque actuelle";
+      break;
+  }
+
+  let ctaDesktop: string;
+  let ctaMobile: string;
+
+  if (id === "axonaut") {
+    ctaDesktop = "Essai gratuit 15j Axonaut\u00a0→";
+    ctaMobile = "Essai 15j Axonaut\u00a0→";
+  } else if (id === "abby" && cost === 0) {
+    const isMicro = !status || status === "micro";
+    ctaDesktop = isTop1
+      ? isMicro
+        ? "Ouvrir Abby gratuit (0 € · URSSAF)\u00a0→"
+        : "Ouvrir Abby gratuit (0 € · PA)\u00a0→"
+      : "Ouvrir Abby · 0 €\u00a0→";
+    ctaMobile = "Ouvrir Abby · 0 €\u00a0→";
+  } else if (rec.isCustomQuoteVolume) {
+    ctaDesktop = isTop1 ? `Demander un devis ${name}\u00a0→` : `Grille ${name}\u00a0→`;
+    ctaMobile = `Devis ${name}\u00a0→`;
+  } else if (cost === 0) {
+    ctaDesktop = isTop1 ? `Démarrer sur ${name} · 0 €\u00a0→` : `Essayer ${name} · 0 €\u00a0→`;
+    ctaMobile = `Démarrer ${name} · 0 €\u00a0→`;
+  } else {
+    ctaDesktop = isTop1
+      ? `Voir ${name} · ${formatEur(cost)} ${unit}\u00a0→`
+      : `Voir · ${formatEur(cost)} ${unit}\u00a0→`;
+    ctaMobile = `Voir · ${formatEur(cost)} ${unit}\u00a0→`;
+  }
+
+  return { frictionReducer, consolidationBadge, ctaDesktop, ctaMobile };
+}
+
 export function formatFrDate(isoDate: string): string {
   const [y, m, d] = isoDate.split("-");
   if (!y || !m || !d) return isoDate;

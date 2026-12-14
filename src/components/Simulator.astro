@@ -20,6 +20,7 @@ import {
   formatEur,
   formatFrDate,
   getLegalCalendarForStatus,
+  getOfferMicroCopy,
   getTimelineProgress,
   simulateRecommendations,
   type ScoredRecommendation,
@@ -81,7 +82,10 @@ const initialPenaltyPct = Math.min(100, Math.round((initialExposure.maxEmissionP
 const buildDaysLeft = getDaysUntil2027();
 
 const partnerLinksMap = Object.fromEntries(
-  PLATFORMS.map((p) => [p.id, getPartnerLink(p.id, placement)])
+  PLATFORMS.map((p) => [
+    p.id,
+    getPartnerLink(p.id, placement, { status: initialStatus, sector: initialSector }),
+  ])
 );
 
 const clientPayload = {
@@ -104,26 +108,20 @@ const statusOptions = Object.entries(STATUS_SHORT_LABELS) as [LegalStatus, strin
 const sectorOptions = Object.entries(SECTOR_SHORT_LABELS) as [SectorId, string][];
 const volumeOptions = Object.entries(VOLUME_SHORT_LABELS) as [InvoiceVolume, string][];
 
-function buildCtaLabel(
-  platformName: string,
-  effectiveCost: number,
-  isCustomQuote: boolean,
-  recoversVat: boolean,
-  isTop1: boolean
-): string {
-  if (isCustomQuote) {
-    return isTop1 ? `Demander un devis ${platformName}\u00a0→` : `Grille ${platformName}\u00a0→`;
-  }
-  if (effectiveCost === 0) {
-    return isTop1 ? `Démarrer sur ${platformName} · 0 €\u00a0→` : `Essayer ${platformName} · 0 €\u00a0→`;
-  }
-  const unit = recoversVat ? "HT" : "TTC";
-  return isTop1
-    ? `Voir ${platformName} · ${formatEur(effectiveCost)} ${unit}\u00a0→`
-    : `Voir · ${formatEur(effectiveCost)} ${unit}\u00a0→`;
-}
+const QUICK_TOOL_PILLS: { id: CurrentToolId; label: string; alert?: boolean }[] = [
+  { id: "none", label: "Création" },
+  { id: "excel", label: "Excel / Word / PDF", alert: true },
+  { id: "pennylane", label: "Pennylane" },
+  { id: "abby", label: "Abby" },
+  { id: "henrri", label: "Henrri" },
+  { id: "sage", label: "Sage / EBP" },
+];
 
-function buildMobileCtaText(effectiveCost: number, isCustomQuote: boolean): string {
+const QUICK_TOOL_IDS = new Set<string>(QUICK_TOOL_PILLS.map((p) => p.id));
+const EXTRA_TOOLS = CURRENT_TOOLS.filter((t) => !QUICK_TOOL_IDS.has(t.id));
+
+function buildMobileCtaText(platformId: string, effectiveCost: number, isCustomQuote: boolean): string {
+  if (platformId === "axonaut") return "Essai 15j\u00a0→";
   if (isCustomQuote) return "Devis\u00a0→";
   if (effectiveCost === 0) return "Démarrer · 0 €\u00a0→";
   return `Voir · ${formatEur(effectiveCost)}\u00a0→`;
@@ -150,10 +148,10 @@ function buildComparativeDelta(
       }
       const scoreLead = rec.score - top2.score;
       if (scoreLead > 0) {
-        return { label: `+${scoreLead} pts d'adéquation vs #2`, tone: "blue" };
+        return { label: `+${scoreLead} pts vs #2`, tone: "blue" };
       }
     }
-    return { label: "Meilleure adéquation profil", tone: "blue" };
+    return { label: "Meilleure adéquation", tone: "blue" };
   }
 
   if (!top1) return { label: `Score ${rec.score}/100`, tone: "slate" };
@@ -161,13 +159,13 @@ function buildComparativeDelta(
 
   if (rec.isCustomQuoteVolume) {
     return {
-      label: scoreGap > 0 ? `Sur devis · −${scoreGap} pts vs #1` : "Sur devis vs #1",
+      label: scoreGap > 0 ? `Sur devis · −${scoreGap} pts` : "Sur devis vs #1",
       tone: "slate",
     };
   }
   if (top1.isCustomQuoteVolume) {
     return {
-      label: scoreGap > 0 ? `Tarif fixe · −${scoreGap} pts vs #1` : "Tarif fixe vs #1",
+      label: scoreGap > 0 ? `Tarif fixe · −${scoreGap} pts` : "Tarif fixe vs #1",
       tone: "slate",
     };
   }
@@ -175,18 +173,18 @@ function buildComparativeDelta(
   const costDiff = rec.effectiveAnnualCost - top1.effectiveAnnualCost;
   if (costDiff > 0) {
     return {
-      label: scoreGap > 0 ? `+${formatEur(costDiff)}/an · −${scoreGap} pts vs #1` : `+${formatEur(costDiff)}/an vs #1`,
+      label: scoreGap > 0 ? `+${formatEur(costDiff)}/an · −${scoreGap} pts` : `+${formatEur(costDiff)}/an vs #1`,
       tone: "slate",
     };
   }
   if (costDiff < 0) {
     return {
-      label: `−${formatEur(Math.abs(costDiff))}/an · −${scoreGap} pts vs #1`,
+      label: `−${formatEur(Math.abs(costDiff))}/an · −${scoreGap} pts`,
       tone: "slate",
     };
   }
   return {
-    label: scoreGap > 0 ? `Même tarif · −${scoreGap} pts vs #1` : "Même tarif · ex-aequo",
+    label: scoreGap > 0 ? `Même tarif · −${scoreGap} pts` : "Même tarif · ex-aequo",
     tone: "slate",
   };
 }
@@ -245,7 +243,56 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
   </div>
 
   <!-- Main Flagship Split-Screen Container -->
-  <div class="flagship-shell overflow-visible lg:overflow-hidden">
+  <div class="flagship-shell overflow-visible">
+    <!-- PROMOTED TOP BAR: 1-Click "Votre outil actuel" Pill Strip (triggers instant PA 2027 migration urgency!) -->
+    <div class="no-print flex flex-wrap items-center gap-2 rounded-t-2xl border-b border-slate-200/80 bg-[#FAFBFC] px-3.5 py-2.5 sm:px-5">
+      <span class="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        Votre outil actuel :
+      </span>
+      <div class="no-scrollbar scroll-fade-x flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pr-5 lg:flex-wrap lg:overflow-visible lg:pr-0 [mask-image:none] lg:[mask-image:none]" role="group" aria-label="Votre logiciel de facturation actuel">
+        {QUICK_TOOL_PILLS.map((pill) => (
+          <button
+            type="button"
+            class:list={["tool-pill", pill.alert && "tool-pill--alert"]}
+            data-tool-pill={pill.id}
+            aria-pressed={pill.id === "none" ? "true" : "false"}
+          >
+            {pill.label}
+          </button>
+        ))}
+        <div class="custom-picker shrink-0" data-picker="currentTool">
+          <button
+            type="button"
+            id="sim-current-tool-btn"
+            class="tool-pill"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-label="Autres logiciels actuels"
+            data-picker-trigger="currentTool"
+          >
+            <span id="sim-current-tool-label">Autre</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <div class="custom-picker-menu hidden !left-auto !right-0 min-w-[220px]" role="listbox" aria-label="Choisir un autre logiciel actuel" data-picker-menu="currentTool">
+            {EXTRA_TOOLS.map((tool) => (
+              <button
+                type="button"
+                role="option"
+                class="custom-picker-option"
+                data-picker-option="currentTool"
+                data-picker-value={tool.id}
+                aria-selected="false"
+              >
+                <span class="truncate">{tool.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- MOBILE ULTRA-FOCUS QUICK BAR (< lg): 100% custom listbox pickers (ZERO native <select>, ZERO double arrow!) -->
     <div class="no-print border-b border-slate-200/80 bg-[#FAFBFC] p-3.5 lg:hidden">
       <div class="grid grid-cols-2 gap-2.5">
@@ -338,19 +385,19 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       <!-- LEFT CONTROL RAIL (Desktop left 5 cols; Mobile expands cleanly from "Affiner") -->
       <div
         id="sim-controls-panel"
-        class="hidden min-w-0 border-b border-slate-200/80 bg-[#FAFBFC] p-4 sm:p-5 lg:col-span-5 lg:block lg:border-r lg:border-b-0 lg:p-5"
+        class="hidden min-w-0 border-b border-slate-200/80 bg-[#FAFBFC] p-4 sm:p-5 lg:col-span-5 lg:block lg:rounded-bl-2xl lg:border-r lg:border-b-0 lg:p-5"
       >
-        <div class="hidden items-center justify-between border-b border-slate-200/70 pb-3 lg:flex">
+        <div class="hidden items-center justify-between border-b border-slate-200/70 pb-2.5 lg:flex">
           <div>
             <p class="eyebrow">Profil entreprise</p>
-            <h2 class="mt-0.5 text-base font-bold text-slate-950">Paramètres de simulation</h2>
+            <h2 class="mt-0.5 text-[15px] font-bold text-slate-950">Paramètres de simulation</h2>
           </div>
           <span class="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-500">
             Calcul local · 0 email
           </span>
         </div>
 
-        <div class="space-y-4 lg:mt-4">
+        <div class="space-y-3.5 lg:mt-3.5">
           <!-- Step 1: Legal Status (Desktop segmented rail) -->
           <div class="hidden lg:block">
             <p class="mb-1.5 text-xs font-semibold text-slate-700">1. Statut juridique</p>
@@ -474,7 +521,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           <div>
             <p class="mb-1.5 text-xs font-semibold text-slate-700">
               TVA récupérable
-              <span class="font-normal text-slate-500"> (base de comparaison)</span>
+              <span class="font-normal text-slate-500"> (base HT vs TTC)</span>
             </p>
             <div class="seg-rail grid-cols-2" role="group" aria-label="Récupération de la TVA">
               <button
@@ -498,44 +545,8 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
             </div>
           </div>
 
-          <!-- NEXT-LEVEL UTILITY: "Mon logiciel actuel" (100% Custom Picker -> Migration & PA 2027 Compatibility) -->
-          <div class="custom-picker" data-picker="currentTool">
-            <p class="mb-1.5 text-xs font-semibold text-slate-700">
-              Mon logiciel actuel
-              <span class="font-normal text-slate-500"> (audit migration 2027)</span>
-            </p>
-            <button
-              type="button"
-              id="sim-current-tool-btn"
-              class="custom-picker-btn"
-              aria-haspopup="listbox"
-              aria-expanded="false"
-              aria-label="Mon logiciel de facturation actuel"
-              data-picker-trigger="currentTool"
-            >
-              <span id="sim-current-tool-label" class="truncate text-slate-600">Non renseigné / création</span>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-slate-500" aria-hidden="true">
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </button>
-            <div class="custom-picker-menu hidden" role="listbox" aria-label="Choisir votre logiciel actuel" data-picker-menu="currentTool">
-              {CURRENT_TOOLS.map((tool) => (
-                <button
-                  type="button"
-                  role="option"
-                  class="custom-picker-option"
-                  data-picker-option="currentTool"
-                  data-picker-value={tool.id}
-                  aria-selected={tool.id === "none" ? "true" : "false"}
-                >
-                  <span class="truncate">{tool.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
           <!-- Compact Legal Calendar Micro-Card -->
-          <div id="sim-calendar-box" class="rounded-xl border border-slate-200/90 bg-white p-3.5">
+          <div id="sim-calendar-box" class="rounded-xl border border-slate-200/90 bg-white p-3">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 Calendrier légal
@@ -544,27 +555,27 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                 Émission : <span data-countdown-2027>{buildDaysLeft} jours</span>
               </span>
             </div>
-            <dl class="mt-2.5 space-y-1.5 text-xs">
+            <dl class="mt-2 space-y-1 text-xs">
               <div class="flex items-start justify-between gap-2">
                 <dt class="shrink-0 text-slate-500">Réception PA</dt>
                 <dd id="sim-cal-reception" class="text-right font-semibold text-emerald-700">{initialCalendar.receptionDate}</dd>
               </div>
-              <div class="flex items-start justify-between gap-2 border-t border-slate-100 pt-1.5">
+              <div class="flex items-start justify-between gap-2 border-t border-slate-100 pt-1">
                 <dt class="shrink-0 text-slate-500">Émission</dt>
                 <dd id="sim-cal-emission" class="text-right font-semibold text-slate-900">{initialCalendar.emissionDate}</dd>
               </div>
             </dl>
-            <p id="sim-cal-alert" class="mt-2 border-t border-slate-100 pt-2 text-[11px] leading-relaxed text-slate-500">
+            <p id="sim-cal-alert" class="mt-1.5 border-t border-slate-100 pt-1.5 text-[11px] leading-snug text-slate-500">
               {initialCalendar.specificAlert}
             </p>
           </div>
         </div>
       </div>
 
-      <!-- RIGHT RESULTS PANEL (Pure White Flagship Surface — #1 and #2 immediately scannable) -->
+      <!-- RIGHT RESULTS PANEL (Pure White Flagship Surface — #1 rich + #2/#3 sleek 2-line + Cockpit View Switcher) -->
       <div
         id="sim-results-anchor"
-        class="min-w-0 scroll-mt-24 bg-white p-3.5 sm:p-5 lg:col-span-7 lg:p-5"
+        class="min-w-0 scroll-mt-24 rounded-b-2xl bg-white p-3.5 sm:p-5 lg:col-span-7 lg:rounded-br-2xl lg:rounded-bl-none lg:p-5"
       >
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="min-w-0 flex-1">
@@ -577,7 +588,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           </div>
 
           {!embedMode && (
-            <div class="flex shrink-0 items-center gap-1.5">
+            <div class="no-print flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 id="sim-print-btn"
@@ -589,7 +600,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                   <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                   <rect width="12" height="8" x="6" y="14" />
                 </svg>
-                <span>Mémo PDF</span>
+                <span><span class="hidden sm:inline">Mémo </span>PDF</span>
               </button>
               <button
                 type="button"
@@ -606,252 +617,367 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           )}
         </div>
 
-        <!-- Whisper-thin Article D.111-7 disclosure line (zero gray box chrome, strictly above offer #1) -->
-        <p class="mt-1 text-[11px] leading-snug text-slate-500">
-          Sélection non exhaustive de 9 éditeurs · Classé par adéquation &amp; coût annuel
-          <strong id="sim-cost-basis-pill" class="font-semibold text-slate-700">{resolvedRecoversVat ? "HT" : "TTC"}</strong>
-          · Sans biais commercial ·
-          <a href="/methodologie/" class="whitespace-nowrap font-medium text-blue-700 hover:underline">Formule&nbsp;→</a>
-        </p>
+        <!-- Compact 3-Tab Cockpit View Switcher (Top 3 | Courbe 12 mois | Échéancier & Amende) + Single Header Disclosure -->
+        <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[11px] leading-snug text-slate-500">
+            Sélection non exhaustive de 9 éditeurs · Vérifié le {SITE.lastVerifiedHuman} · Coût
+            <strong id="sim-cost-basis-pill" class="font-semibold text-slate-700">{resolvedRecoversVat ? "HT" : "TTC"}</strong>
+            · Sans biais ·
+            <a href="/methodologie/" class="whitespace-nowrap font-medium text-blue-700 hover:underline">Formule&nbsp;→</a>
+          </p>
 
-        <!-- Dynamic Migration / Compatibility Banner (rendered when user picks "Mon logiciel actuel") -->
-        <div id="sim-migration-card" class="mt-3 hidden"></div>
+          {showDataViz && !embedMode && (
+            <div class="no-print seg-rail grid-cols-3 !p-0.5" role="tablist" aria-label="Vue des résultats">
+              <button type="button" role="tab" class="seg-pill !min-h-[32px] !px-2.5 !py-0.5 !text-[11px]" data-sim-tab="top3" aria-pressed="true" aria-selected="true">
+                Top 3
+              </button>
+              <button type="button" role="tab" class="seg-pill !min-h-[32px] !px-2.5 !py-0.5 !text-[11px]" data-sim-tab="curve" aria-pressed="false" aria-selected="false">
+                Courbe 12m
+              </button>
+              <button type="button" role="tab" class="seg-pill !min-h-[32px] !px-2.5 !py-0.5 !text-[11px]" data-sim-tab="timeline" aria-pressed="false" aria-selected="false">
+                Échéancier
+              </button>
+            </div>
+          )}
+        </div>
 
-        <!-- Compact, High-Signal Top 3 Cards (2-row responsive header -> ZERO badge/price overlap on 390px!) -->
-        <div id="sim-results-list" class="mt-3 space-y-2.5">
-          {initialTop3.map((rec, idx) => {
-            const link = partnerLinksMap[rec.platform.id];
-            const isTop1 = idx === 0;
-            const brand = getBrandVisual(rec.platform.id);
-            const delta = buildComparativeDelta(rec, idx, initialTop3);
-            const ctaText = buildCtaLabel(
-              rec.platform.name,
-              rec.effectiveAnnualCost,
-              rec.isCustomQuoteVolume,
-              resolvedRecoversVat,
-              isTop1
-            );
-            const deltaToneClass =
-              delta.tone === "emerald"
-                ? "bg-emerald-50 text-emerald-800 border-emerald-200/80"
-                : delta.tone === "blue"
-                  ? "bg-blue-50 text-blue-800 border-blue-200/80"
-                  : "bg-slate-50 text-slate-600 border-slate-200/80";
-            const visibleCount = isTop1 ? 2 : 1;
-            const extraStrengths = rec.fitReasons.slice(visibleCount, 2);
-            const extraTradeoffs = rec.tradeoffs.slice(visibleCount, 2);
-            const hasMore = extraStrengths.length > 0 || extraTradeoffs.length > 0;
+        <!-- Dynamic Migration / Compatibility Banner (triggered immediately by top 1-click "Votre outil actuel" bar) -->
+        <div id="sim-migration-card" class="mt-2 hidden"></div>
 
-            return (
-              <article
-                class:list={[
-                  "rounded-xl border p-3 transition-all sm:p-3.5",
-                  isTop1
-                    ? "border-blue-600/35 bg-white ring-1 ring-blue-600/10 shadow-[0_8px_24px_-12px_rgba(29,78,216,0.18)]"
-                    : "border-slate-200 bg-white hover:border-slate-300",
-                ]}
-              >
-                <!-- Row 1: Brand Mark + Rank + Name (left) | Crisp Tabular Price (right) — ZERO badge overlap on 390px! -->
-                <div class="flex items-start justify-between gap-2.5">
-                  <div class="flex min-w-0 flex-1 items-center gap-2.5">
-                    <span class="inline-flex shrink-0" set:html={renderBrandMarkSvg(rec.platform.id, 34)} />
-                    <div class="min-w-0 flex-1">
-                      <div class="flex flex-wrap items-center gap-1.5">
-                        <span
-                          class:list={[
-                            "font-mono-num inline-flex h-5 shrink-0 items-center rounded px-1.5 text-[11px] font-bold",
-                            isTop1 ? "bg-blue-700 text-white" : "bg-slate-100 text-slate-700",
-                          ]}
-                        >
-                          #{idx + 1}
-                        </span>
-                        <h3 class="text-[15px] font-bold tracking-tight text-slate-950 sm:text-base">{rec.platform.name}</h3>
-                        <!-- Inline PA Badge ONLY on sm+ (>= 640px) -->
-                        <span class="hidden sm:inline-flex">
-                          {rec.platform.paStatus === "PA_IMMATRICULEE" ? (
-                            <a
-                              href={SITE.dgfipOfficialListUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title="Plateforme Agréée (PA) immatriculée par la DGFiP"
-                              class="badge-pa no-underline hover:underline"
-                            >
-                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                                <path d="m9 12 2 2 4-4" />
-                              </svg>
-                              PA DGFiP · <span class="font-mono-num">{formatFrDate(rec.platform.dgfipRegistrationDate!)}</span>
-                            </a>
-                          ) : (
-                            <span
-                              title={rec.platform.partnerPaNote ?? "Solution Compatible conforme"}
-                              class="badge-sc"
-                            >
-                              {buildScBadgeLabel(rec.platform.id)}
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                      <p class="mt-0.5 truncate text-xs text-slate-600">
-                        <strong class="font-semibold text-slate-900">{rec.recommendedTier.name}</strong>
-                        <span class="hidden text-slate-400 sm:inline"> · </span>
-                        <span class="hidden sm:inline">{rec.badgeLabel}</span>
-                      </p>
-                    </div>
-                  </div>
+        <!-- TAB PANEL 1: Top 3 (#1 rich + #2/#3 sleek 2-line cards with collapsible "Comparer les critères ▾") -->
+        <div id="sim-panel-top3">
+          <div id="sim-results-list" class="mt-2 space-y-2">
+            {initialTop3.map((rec, idx) => {
+              const link = partnerLinksMap[rec.platform.id];
+              const isTop1 = idx === 0;
+              const brand = getBrandVisual(rec.platform.id);
+              const delta = buildComparativeDelta(rec, idx, initialTop3);
+              const micro = getOfferMicroCopy(rec, resolvedRecoversVat, isTop1, initialStatus);
+              const deltaToneClass =
+                delta.tone === "emerald"
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-200/80"
+                  : delta.tone === "blue"
+                    ? "bg-blue-50 text-blue-800 border-blue-200/80"
+                    : "bg-slate-50 text-slate-600 border-slate-200/80";
 
-                  <div class="shrink-0 text-right">
-                    {rec.isCustomQuoteVolume ? (
-                      <>
-                        <div class="whitespace-nowrap text-base font-bold tracking-tight text-slate-950 sm:text-lg">Sur devis</div>
-                        <div class="tabular-nums whitespace-nowrap text-[11px] text-slate-500">
-                          Base {formatEur(rec.annualCostHt)} HT ≤ 1 200/an
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div
-                          class:list={[
-                            "tabular-nums whitespace-nowrap text-lg font-bold tracking-tight sm:text-xl",
-                            rec.effectiveAnnualCost === 0 ? "text-emerald-700" : "text-slate-950",
-                          ]}
-                        >
-                          {rec.effectiveAnnualCost === 0 ? "0 €" : formatEur(rec.effectiveAnnualCost)}
-                          <span class="text-[11px] font-medium text-slate-500">
-                            {resolvedRecoversVat ? " HT/an" : " TTC/an"}
+              return (
+                <article
+                  class:list={[
+                    "rounded-xl border transition-all",
+                    isTop1
+                      ? "border-blue-600/35 bg-white p-3.5 ring-1 ring-blue-600/10 shadow-[0_8px_24px_-12px_rgba(29,78,216,0.18)]"
+                      : "border-slate-200 bg-white px-3.5 py-2.5 hover:border-slate-300",
+                  ]}
+                >
+                  <!-- Row 1: Brand Mark + Rank + Name (left) | Crisp Tabular Price (right) — ZERO badge overlap on 390px! -->
+                  <div class="flex items-start justify-between gap-2.5">
+                    <div class="flex min-w-0 flex-1 items-center gap-2.5">
+                      <span class="inline-flex shrink-0" set:html={renderBrandMarkSvg(rec.platform.id, isTop1 ? 34 : 30)} />
+                      <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span
+                            class:list={[
+                              "font-mono-num inline-flex h-5 shrink-0 items-center rounded px-1.5 text-[11px] font-bold",
+                              isTop1 ? "bg-blue-700 text-white" : "bg-slate-100 text-slate-700",
+                            ]}
+                          >
+                            #{idx + 1}
+                          </span>
+                          <h3 class="text-[15px] font-bold tracking-tight text-slate-950">{rec.platform.name}</h3>
+                          <span class="hidden sm:inline-flex">
+                            {rec.platform.paStatus === "PA_IMMATRICULEE" ? (
+                              <a
+                                href={SITE.dgfipOfficialListUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Plateforme Agréée (PA) immatriculée par la DGFiP"
+                                class="badge-pa no-underline hover:underline"
+                              >
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                  <path d="m9 12 2 2 4-4" />
+                                </svg>
+                                PA DGFiP · <span class="font-mono-num">{formatFrDate(rec.platform.dgfipRegistrationDate!)}</span>
+                              </a>
+                            ) : (
+                              <span
+                                title={rec.platform.partnerPaNote ?? "Solution Compatible conforme"}
+                                class="badge-sc"
+                              >
+                                {buildScBadgeLabel(rec.platform.id)}
+                              </span>
+                            )}
                           </span>
                         </div>
-                        <div class="tabular-nums whitespace-nowrap text-[11px] text-slate-500">
-                          {rec.annualCostTtc === 0
-                            ? "0 € HT · 0 € TTC"
-                            : resolvedRecoversVat
-                              ? `${formatEur(rec.annualCostTtc)} TTC payé`
-                              : `Base ${formatEur(rec.annualCostHt)} HT`}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <!-- Row 1b (Mobile < sm ONLY): Dedicated full-width row for PA DGFiP Badge + Tag -> ZERO overlap with price! -->
-                <div class="mt-2 flex flex-wrap items-center gap-1.5 sm:hidden">
-                  {rec.platform.paStatus === "PA_IMMATRICULEE" ? (
-                    <a
-                      href={SITE.dgfipOfficialListUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="badge-pa no-underline hover:underline"
-                    >
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                        <path d="m9 12 2 2 4-4" />
-                      </svg>
-                      PA DGFiP · <span class="font-mono-num">{formatFrDate(rec.platform.dgfipRegistrationDate!)}</span>
-                    </a>
-                  ) : (
-                    <span class="badge-sc">{buildScBadgeLabel(rec.platform.id)}</span>
-                  )}
-                  <span class="whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                    {rec.badgeLabel}
-                  </span>
-                </div>
-
-                <!-- Visual Comparative Gap Bar -->
-                <div class="mt-2 flex flex-wrap items-center gap-2">
-                  <div class="flex min-w-[110px] flex-1 items-center gap-2">
-                    <div class="score-bar-track">
-                      <div
-                        class="score-bar-fill"
-                        style={`width:${rec.score}%;background-color:${isTop1 ? brand.accent : "#94A3B8"};`}
-                      />
+                        <p class="mt-0.5 truncate text-xs text-slate-600">
+                          <strong class="font-semibold text-slate-900">{rec.recommendedTier.name}</strong>
+                          <span class="hidden text-slate-400 sm:inline"> · </span>
+                          <span class="hidden sm:inline">{rec.badgeLabel}</span>
+                        </p>
+                      </div>
                     </div>
-                    <span class="font-mono-num shrink-0 whitespace-nowrap text-[11px] font-semibold text-slate-700">
-                      {rec.score}/100
+
+                    <div class="shrink-0 text-right">
+                      {rec.isCustomQuoteVolume ? (
+                        <>
+                          <div class="whitespace-nowrap text-base font-bold tracking-tight text-slate-950">Sur devis</div>
+                          <div class="tabular-nums whitespace-nowrap text-[11px] text-slate-500">
+                            Base {formatEur(rec.annualCostHt)} HT ≤ 1 200/an
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div
+                            class:list={[
+                              "tabular-nums whitespace-nowrap font-bold tracking-tight",
+                              isTop1 ? "text-lg sm:text-xl" : "text-base sm:text-lg",
+                              rec.effectiveAnnualCost === 0 ? "text-emerald-700" : "text-slate-950",
+                            ]}
+                          >
+                            {rec.effectiveAnnualCost === 0 ? "0 €" : formatEur(rec.effectiveAnnualCost)}
+                            <span class="text-[11px] font-medium text-slate-500">
+                              {resolvedRecoversVat ? " HT/an" : " TTC/an"}
+                            </span>
+                          </div>
+                          <div class="tabular-nums whitespace-nowrap text-[11px] text-slate-500">
+                            {rec.annualCostTtc === 0
+                              ? "0 € HT · 0 € TTC"
+                              : resolvedRecoversVat
+                                ? `${formatEur(rec.annualCostTtc)} TTC payé`
+                                : `Base ${formatEur(rec.annualCostHt)} HT`}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <!-- Row 1b (Mobile < sm ONLY): Dedicated full-width row for PA DGFiP Badge + Tag -> ZERO overlap! -->
+                  <div class="mt-2 flex flex-wrap items-center gap-1.5 sm:hidden">
+                    {rec.platform.paStatus === "PA_IMMATRICULEE" ? (
+                      <a
+                        href={SITE.dgfipOfficialListUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="badge-pa no-underline hover:underline"
+                      >
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                          <path d="m9 12 2 2 4-4" />
+                        </svg>
+                        PA DGFiP · <span class="font-mono-num">{formatFrDate(rec.platform.dgfipRegistrationDate!)}</span>
+                      </a>
+                    ) : (
+                      <span class="badge-sc">{buildScBadgeLabel(rec.platform.id)}</span>
+                    )}
+                    <span class="whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                      {rec.badgeLabel}
                     </span>
                   </div>
-                  <span class:list={["tabular-nums inline-flex whitespace-nowrap items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold", deltaToneClass]}>
-                    {delta.label}
-                  </span>
-                </div>
 
-                <!-- Compact Strengths & Tier-Accurate Honest Limits -->
-                <div class="mt-2 grid gap-2 border-t border-slate-100 pt-2 text-xs sm:grid-cols-2">
-                  <div>
-                    <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Points forts</p>
-                    <ul class="mt-1 space-y-0.5 text-slate-700">
-                      {rec.fitReasons.slice(0, visibleCount).map((reason) => (
-                        <li class="flex items-start gap-1.5 leading-snug">
-                          <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true"></span>
-                          <span>{reason}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Limites honnêtes</p>
-                    <ul class="mt-1 space-y-0.5 text-slate-600">
-                      {rec.tradeoffs.slice(0, visibleCount).map((lim) => (
-                        <li class="flex items-start gap-1.5 leading-snug">
-                          <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300" aria-hidden="true"></span>
-                          <span>{lim}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
+                  {/* Honest consolidation note (e.g. Axonaut all-in-one CRM + Devis + Facturation + PA) */}
+                  {micro.consolidationBadge && (
+                    <div class="mt-2 rounded-lg border border-amber-200 bg-amber-50/60 px-2.5 py-1 text-[11px] font-medium text-amber-900">
+                      {micro.consolidationBadge}
+                    </div>
+                  )}
 
-                {hasMore && (
-                  <details class="no-print mt-1.5 text-xs">
-                    <summary class="cursor-pointer list-none font-medium text-slate-500 hover:text-blue-700">
-                      + Voir tous les critères &amp; limites
-                    </summary>
-                    <div class="mt-1.5 grid gap-2 rounded-lg bg-[#FAFBFC] p-2.5 sm:grid-cols-2">
-                      {extraStrengths.length > 0 && (
-                        <ul class="space-y-1 text-slate-700">
-                          {extraStrengths.map((reason) => (
+                  <!-- Visual Comparative Gap Bar -->
+                  <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <div class="flex min-w-[100px] flex-1 items-center gap-2">
+                      <div class="score-bar-track">
+                        <div
+                          class="score-bar-fill"
+                          style={`width:${rec.score}%;background-color:${isTop1 ? brand.accent : "#94A3B8"};`}
+                        />
+                      </div>
+                      <span class="font-mono-num shrink-0 whitespace-nowrap text-[11px] font-semibold text-slate-700">
+                        {rec.score}/100
+                      </span>
+                    </div>
+                    <span class:list={["tabular-nums inline-flex whitespace-nowrap items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold", deltaToneClass]}>
+                      {delta.label}
+                    </span>
+                  </div>
+
+                  {isTop1 ? (
+                    <!-- CARD #1: Rich Strengths & Tier-Accurate Honest Limits always expanded -->
+                    <div class="mt-2.5 grid gap-2 border-t border-slate-100 pt-2 text-xs sm:grid-cols-2">
+                      <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Points forts</p>
+                        <ul class="mt-1 space-y-0.5 text-slate-700">
+                          {rec.fitReasons.slice(0, 2).map((reason) => (
                             <li class="flex items-start gap-1.5 leading-snug">
                               <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true"></span>
                               <span>{reason}</span>
                             </li>
                           ))}
                         </ul>
-                      )}
-                      {extraTradeoffs.length > 0 && (
-                        <ul class="space-y-1 text-slate-600">
-                          {extraTradeoffs.map((lim) => (
+                      </div>
+                      <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Limites honnêtes</p>
+                        <ul class="mt-1 space-y-0.5 text-slate-600">
+                          {rec.tradeoffs.slice(0, 2).map((lim) => (
                             <li class="flex items-start gap-1.5 leading-snug">
                               <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300" aria-hidden="true"></span>
                               <span>{lim}</span>
                             </li>
                           ))}
                         </ul>
-                      )}
+                      </div>
                     </div>
-                  </details>
-                )}
+                  ) : (
+                    <!-- CARDS #2 & #3: Sleek 2-line default with collapsible "Comparer les critères ▾" (expanded on print) -->
+                    <details class="mt-1.5 text-xs">
+                      <summary class="no-print cursor-pointer list-none font-medium text-blue-700 hover:underline">
+                        Comparer les critères ▾
+                      </summary>
+                      <div class="mt-2 grid gap-2 border-t border-slate-100 pt-2 sm:grid-cols-2">
+                        <div>
+                          <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Points forts</p>
+                          <ul class="mt-1 space-y-0.5 text-slate-700">
+                            {rec.fitReasons.slice(0, 2).map((reason) => (
+                              <li class="flex items-start gap-1.5 leading-snug">
+                                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true"></span>
+                                <span>{reason}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div>
+                          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Limites honnêtes</p>
+                          <ul class="mt-1 space-y-0.5 text-slate-600">
+                            {rec.tradeoffs.slice(0, 2).map((lim) => (
+                              <li class="flex items-start gap-1.5 leading-snug">
+                                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300" aria-hidden="true"></span>
+                                <span>{lim}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    </details>
+                  )}
 
-                <!-- Single-Line CTA Footer -->
-                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
-                  <span class="text-[11px] text-slate-500">
-                    Vérifié le {SITE.lastVerifiedHuman} · {link.isAffiliate ? "Lien partenaire (sans surcoût)" : "Lien direct éditeur"}
+                  <!-- Friction-Reducer + High-Conversion Single-Line CTA Footer (zero repetitive "Vérifié le...") -->
+                  <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                    <span class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                      <span class="leading-snug">{micro.frictionReducer}</span>
+                      {link.isAffiliate && (
+                        <span class="whitespace-nowrap rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-500" title="Lien partenaire sans surcoût (Décret 2017-1434)">
+                          Partenaire
+                        </span>
+                      )}
+                    </span>
+                    <a
+                      href={link.goHref}
+                      target="_blank"
+                      rel={link.rel}
+                      data-out={`${rec.platform.id}:${placement}`}
+                      class:list={[
+                        isTop1 ? "btn-primary" : "btn-secondary",
+                        "max-w-full !px-3.5 text-xs lg:!min-h-[36px]",
+                      ]}
+                    >
+                      <span class="hidden sm:inline">{micro.ctaDesktop}</span>
+                      <span class="sm:hidden">{micro.ctaMobile}</span>
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+
+        <!-- TAB PANEL 2 (Inline Cockpit Data-Viz): 12-Month Cost Curve -->
+        {showDataViz && !embedMode && (
+          <div id="sim-panel-curve" class="no-print mt-3 hidden">
+            <div class="rounded-xl border border-slate-200/90 bg-[#FAFBFC] p-3.5 sm:p-4">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p class="eyebrow">Projection tarifaire · 12 mois</p>
+                  <h3 class="mt-0.5 text-sm font-bold text-slate-950">
+                    Coût annuel selon votre volume (<span data-viz-unit class="text-blue-700">{initialCurve.unitLabel}</span>)
+                  </h3>
+                </div>
+                <div class="seg-rail grid-cols-4" role="group" aria-label="Changer le volume sur la courbe">
+                  {volumeOptions.map(([val, shortLabel]) => (
+                    <button
+                      type="button"
+                      class="seg-pill font-mono-num lg:!min-h-[32px] !px-2 !text-[11px]"
+                      data-sim-group="volume"
+                      data-sim-value={val}
+                      aria-pressed={val === initialVolume ? "true" : "false"}
+                    >
+                      {shortLabel.replace(" / m", "")}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div data-viz-legend class="mt-2.5 flex flex-wrap items-center gap-2">
+                {initialCurve.series.map((s) => {
+                  const b = getBrandVisual(s.platformId);
+                  const pt = s.points[activeVolIdx];
+                  const costStr = !pt || pt.effectiveAnnualCost === null
+                    ? "Hors palier"
+                    : pt.isCustomQuote
+                      ? "Sur devis"
+                      : pt.effectiveAnnualCost === 0
+                        ? "0 €"
+                        : formatEur(pt.effectiveAnnualCost);
+                  return (
+                    <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200/90 bg-white px-2.5 py-1 text-xs">
+                      <span class="h-2.5 w-2.5 shrink-0 rounded-full" style={`background-color:${s.rank === 3 ? "#64748B" : b.accent};`}></span>
+                      <span class="font-semibold text-slate-900">#{s.rank} {s.platformName}</span>
+                      <span class="tabular-nums font-bold text-slate-700">{costStr}</span>
+                    </span>
+                  );
+                })}
+              </div>
+              <div data-viz-curve class="mt-2.5 overflow-hidden rounded-xl border border-slate-100 bg-white p-2" set:html={initialCurveSvg} />
+            </div>
+          </div>
+        )}
+
+        <!-- TAB PANEL 3 (Inline Cockpit Data-Viz): 2026 -> 2027 Timeline & Penalty Gauge -->
+        {showDataViz && !embedMode && (
+          <div id="sim-panel-timeline" class="no-print mt-3 hidden">
+            <div class="rounded-xl border border-slate-200/90 bg-[#FAFBFC] p-3.5 sm:p-4">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="eyebrow">Échéancier légal DGFiP</p>
+                  <h3 class="mt-0.5 text-sm font-bold text-slate-950">Frise Réforme 2026 → 2027</h3>
+                </div>
+                <span class="font-mono-num whitespace-nowrap rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-800">
+                  <span data-countdown-2027>{initialTimeline.daysUntil2027} jours</span>
+                </span>
+              </div>
+              <div data-viz-timeline class="mt-2.5 rounded-xl border border-slate-100 bg-white px-2 py-2.5" set:html={initialTimelineSvg} />
+              <div class="mt-3 rounded-xl border border-slate-200/80 bg-white p-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                    Jauge d'exposition sans PA (CGI 1737 III)
                   </span>
-                  <a
-                    href={link.href}
-                    target="_blank"
-                    rel={link.rel}
-                    data-out={`${rec.platform.id}:${placement}`}
-                    class:list={[
-                      isTop1 ? "btn-primary" : "btn-secondary",
-                      "!px-3.5 text-xs lg:!min-h-[36px]",
-                    ]}
-                  >
-                    {ctaText}
+                  <strong data-viz-penalty-amount class="tabular-nums whitespace-nowrap text-sm font-bold text-slate-950">
+                    jusqu'à {formatEur(initialExposure.maxEmissionPenaltyYear)}/an
+                  </strong>
+                </div>
+                <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    data-viz-penalty-bar
+                    class="h-full rounded-full transition-all duration-300"
+                    style={`width:${initialPenaltyPct}%;background:linear-gradient(90deg, #F59E0B 0%, #DC2626 100%);`}
+                  />
+                </div>
+                <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span class="text-slate-500">+ 500 € dès mise en demeure réception · Plafond 15 000 €/an</span>
+                  <a href="/amende-facture-electronique/" class="whitespace-nowrap font-semibold text-blue-700 hover:underline">
+                    Calculateur détaillé&nbsp;→
                   </a>
                 </div>
-              </article>
-            );
-          })}
-        </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         <!-- Print-Only Executive Footer -->
         <div class="print-only mt-3 border-t border-slate-300 pt-2 text-[9.5px] text-slate-600">
@@ -875,9 +1001,9 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
     </div>
   </div>
 
-  <!-- LIVE-REACTIVE INTERACTIVE DATA-VIZ BAND (Homepage): Cost Curve SVG + 2026->2027 Timeline & Penalty Gauge -->
+  <!-- LIVE-REACTIVE INTERACTIVE DATA-VIZ BAND (Homepage default scroll overview — hidden when viewing focused cockpit tab) -->
   {showDataViz && !embedMode && (
-    <div id="sim-dataviz-band" class="mt-5 grid gap-4 lg:grid-cols-12">
+    <div id="sim-dataviz-band" class="no-print mt-4 grid gap-4 lg:grid-cols-12">
       <!-- Data-Viz #1: 12-Month Cost Curve by Invoice Volume -->
       <div class="flagship-shell p-4 sm:p-5 lg:col-span-7">
         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -887,7 +1013,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
               Coût annuel selon votre volume de factures
             </h2>
             <p class="mt-0.5 text-xs text-slate-500">
-              Visualise les sauts de paliers réels et plafonds annuels de votre Top 3 (<span id="viz-unit-label" class="font-semibold text-slate-700">{initialCurve.unitLabel}</span>).
+              Visualise les sauts de paliers réels et plafonds annuels de votre Top 3 (<span data-viz-unit class="font-semibold text-slate-700">{initialCurve.unitLabel}</span>).
             </p>
           </div>
           <div class="seg-rail grid-cols-4" role="group" aria-label="Changer le volume sur la courbe">
@@ -905,8 +1031,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           </div>
         </div>
 
-        <!-- Live Brand Legend with Active-Volume Cost -->
-        <div id="sim-cost-curve-legend" class="mt-3 flex flex-wrap items-center gap-2">
+        <div id="sim-cost-curve-legend" data-viz-legend class="mt-3 flex flex-wrap items-center gap-2">
           {initialCurve.series.map((s) => {
             const b = getBrandVisual(s.platformId);
             const pt = s.points[activeVolIdx];
@@ -927,8 +1052,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           })}
         </div>
 
-        <!-- Crisp Responsive SVG Curve -->
-        <div id="sim-cost-curve-svg" class="mt-3 overflow-hidden rounded-xl border border-slate-100 bg-white p-2" set:html={initialCurveSvg} />
+        <div id="sim-cost-curve-svg" data-viz-curve class="mt-3 overflow-hidden rounded-xl border border-slate-100 bg-white p-2" set:html={initialCurveSvg} />
       </div>
 
       <!-- Data-Viz #2: 2026 -> 2027 Interactive Legal Reform Timeline + CGI Penalty Gauge -->
@@ -946,7 +1070,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
             </span>
           </div>
 
-          <div id="sim-timeline-svg" class="mt-3 rounded-xl border border-slate-100 bg-[#FAFBFC] px-2 py-2.5" set:html={initialTimelineSvg} />
+          <div id="sim-timeline-svg" data-viz-timeline class="mt-3 rounded-xl border border-slate-100 bg-[#FAFBFC] px-2 py-2.5" set:html={initialTimelineSvg} />
 
           <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
             <div class="rounded-lg border border-emerald-200/70 bg-emerald-50/50 p-2.5">
@@ -962,19 +1086,19 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           </div>
         </div>
 
-        <!-- Live CGI Penalty Exposure Gauge -->
         <div class="mt-3.5 rounded-xl border border-slate-200/80 bg-white p-3.5">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
               Jauge d'exposition sans PA (CGI 1737 III)
             </span>
-            <strong id="viz-penalty-amount" class="tabular-nums whitespace-nowrap text-sm font-bold text-slate-950">
+            <strong id="viz-penalty-amount" data-viz-penalty-amount class="tabular-nums whitespace-nowrap text-sm font-bold text-slate-950">
               jusqu'à {formatEur(initialExposure.maxEmissionPenaltyYear)}/an
             </strong>
           </div>
           <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
             <div
               id="viz-penalty-bar"
+              data-viz-penalty-bar
               class="h-full rounded-full transition-all duration-300"
               style={`width:${initialPenaltyPct}%;background:linear-gradient(90deg, #F59E0B 0%, #DC2626 100%);`}
             />
@@ -1046,13 +1170,13 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
         </a>
         <a
           id="sim-mobile-top1-cta"
-          href={top1Link.href}
+          href={top1Link.goHref}
           target="_blank"
           rel={top1Link.rel}
           data-out={`${top1Initial.platform.id}:${placement}-mobile-bar`}
           class="btn-primary !px-3 text-xs"
         >
-          {buildMobileCtaText(top1Initial.effectiveAnnualCost, top1Initial.isCustomQuoteVolume)}
+          {buildMobileCtaText(top1Initial.platform.id, top1Initial.effectiveAnnualCost, top1Initial.isCustomQuoteVolume)}
         </a>
       </div>
     </div>
@@ -1070,6 +1194,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
     formatEur,
     formatFrDate,
     getLegalCalendarForStatus,
+    getOfferMicroCopy,
     getTimelineProgress,
     normalizeVolume,
     simulateRecommendations,
@@ -1108,6 +1233,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
     const validStatuses = new Set<string>(["micro", "ei", "eurl_sasu", "sarl_sas", "liberal", "association"]);
     const validSectors = new Set<string>(["btp", "it_freelance", "ecommerce", "sante_liberal", "agence_services", "commerce_resto", "immo_lmnp", "archi_inge"]);
     const validTools = new Set<string>(CURRENT_TOOLS.map((t) => t.id));
+    const quickPillIds = new Set<string>(["none", "excel", "pennylane", "abby", "henrri", "sage"]);
 
     const rawHash = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
     const hashParams = new URLSearchParams(rawHash.includes("=") ? rawHash : "");
@@ -1121,7 +1247,9 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
     const qEc = readParam("ec");
     const qTva = readParam("tva");
     const qOutil = readParam("outil");
-    const qRef = searchParams.get("ref");
+    const rawRef = searchParams.get("ref");
+    const safeEmbedRef =
+      payload.embedMode && rawRef && /^[a-z0-9_-]{2,40}$/i.test(rawRef) ? rawRef : "";
 
     let hasUrlOverride = false;
     if (qStatut && validStatuses.has(qStatut)) {
@@ -1156,22 +1284,22 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       hasUrlOverride = true;
     }
 
-    if (payload.embedMode && qRef && /^[a-z0-9_-]{2,40}$/i.test(qRef)) {
-      for (const link of Object.values(payload.partnerLinks)) {
-        if (!link.isAffiliate) {
-          const u = new URL(link.href);
-          u.searchParams.set("utm_content", `embed-${qRef}`);
-          link.href = u.toString();
-        }
-      }
-    }
-
     function escapeHtml(str: string): string {
       return str
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    /** First-party allowlisted /go/:partner URL propagating placement, status, sector AND embed ref even on active affiliates! */
+    function buildDynamicGoHref(platformId: string, placementTag: string): string {
+      const p = new URLSearchParams();
+      p.set("p", placementTag);
+      p.set("s", state.status);
+      p.set("m", state.sector);
+      if (safeEmbedRef) p.set("ref", safeEmbedRef);
+      return `/go/${encodeURIComponent(platformId)}?${p.toString()}`;
     }
 
     function buildCleanShareUrl(): string {
@@ -1196,26 +1324,8 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       }
     }
 
-    function buildCtaLabel(
-      platformName: string,
-      effectiveCost: number,
-      isCustomQuote: boolean,
-      recoversVat: boolean,
-      isTop1: boolean
-    ): string {
-      if (isCustomQuote) {
-        return isTop1 ? `Demander un devis ${platformName}\u00a0→` : `Grille ${platformName}\u00a0→`;
-      }
-      if (effectiveCost === 0) {
-        return isTop1 ? `Démarrer sur ${platformName} · 0 €\u00a0→` : `Essayer ${platformName} · 0 €\u00a0→`;
-      }
-      const unit = recoversVat ? "HT" : "TTC";
-      return isTop1
-        ? `Voir ${platformName} · ${formatEur(effectiveCost)} ${unit}\u00a0→`
-        : `Voir · ${formatEur(effectiveCost)} ${unit}\u00a0→`;
-    }
-
-    function buildMobileCtaText(effectiveCost: number, isCustomQuote: boolean): string {
+    function buildMobileCtaText(platformId: string, effectiveCost: number, isCustomQuote: boolean): string {
+      if (platformId === "axonaut") return "Essai 15j\u00a0→";
       if (isCustomQuote) return "Devis\u00a0→";
       if (effectiveCost === 0) return "Démarrer · 0 €\u00a0→";
       return `Voir · ${formatEur(effectiveCost)}\u00a0→`;
@@ -1236,41 +1346,41 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           }
           const scoreLead = rec.score - top2.score;
           if (scoreLead > 0) {
-            return { label: `+${scoreLead} pts d'adéquation vs #2`, tone: "blue" };
+            return { label: `+${scoreLead} pts vs #2`, tone: "blue" };
           }
         }
-        return { label: "Meilleure adéquation profil", tone: "blue" };
+        return { label: "Meilleure adéquation", tone: "blue" };
       }
 
       if (!top1) return { label: `Score ${rec.score}/100`, tone: "slate" };
       const scoreGap = top1.score - rec.score;
       if (rec.isCustomQuoteVolume) {
         return {
-          label: scoreGap > 0 ? `Sur devis · −${scoreGap} pts vs #1` : "Sur devis vs #1",
+          label: scoreGap > 0 ? `Sur devis · −${scoreGap} pts` : "Sur devis vs #1",
           tone: "slate",
         };
       }
       if (top1.isCustomQuoteVolume) {
         return {
-          label: scoreGap > 0 ? `Tarif fixe · −${scoreGap} pts vs #1` : "Tarif fixe vs #1",
+          label: scoreGap > 0 ? `Tarif fixe · −${scoreGap} pts` : "Tarif fixe vs #1",
           tone: "slate",
         };
       }
       const costDiff = rec.effectiveAnnualCost - top1.effectiveAnnualCost;
       if (costDiff > 0) {
         return {
-          label: scoreGap > 0 ? `+${formatEur(costDiff)}/an · −${scoreGap} pts vs #1` : `+${formatEur(costDiff)}/an vs #1`,
+          label: scoreGap > 0 ? `+${formatEur(costDiff)}/an · −${scoreGap} pts` : `+${formatEur(costDiff)}/an vs #1`,
           tone: "slate",
         };
       }
       if (costDiff < 0) {
         return {
-          label: `−${formatEur(Math.abs(costDiff))}/an · −${scoreGap} pts vs #1`,
+          label: `−${formatEur(Math.abs(costDiff))}/an · −${scoreGap} pts`,
           tone: "slate",
         };
       }
       return {
-        label: scoreGap > 0 ? `Même tarif · −${scoreGap} pts vs #1` : "Même tarif · ex-aequo",
+        label: scoreGap > 0 ? `Même tarif · −${scoreGap} pts` : "Même tarif · ex-aequo",
         tone: "slate",
       };
     }
@@ -1296,14 +1406,21 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
         btn.setAttribute("aria-pressed", active ? "true" : "false");
       });
 
+      document.querySelectorAll<HTMLButtonElement>("[data-tool-pill]").forEach((pill) => {
+        pill.setAttribute("aria-pressed", pill.dataset.toolPill === currentTool ? "true" : "false");
+      });
+
       const statusLbl = document.getElementById("sim-mobile-status-label");
       const sectorLbl = document.getElementById("sim-mobile-sector-label");
       const toolLbl = document.getElementById("sim-current-tool-label");
+      const toolTrigger = document.getElementById("sim-current-tool-btn");
       if (statusLbl) statusLbl.textContent = payload.statusShortLabels[state.status];
       if (sectorLbl) sectorLbl.textContent = payload.sectorShortLabels[state.sector];
-      if (toolLbl) {
+      if (toolLbl && toolTrigger) {
+        const isExtra = !quickPillIds.has(currentTool);
         const opt = CURRENT_TOOLS.find((t) => t.id === currentTool);
-        toolLbl.textContent = opt ? opt.label : "Non renseigné / création";
+        toolLbl.textContent = isExtra && opt ? opt.shortLabel : "Autre";
+        toolTrigger.setAttribute("aria-pressed", isExtra ? "true" : "false");
       }
 
       document.querySelectorAll<HTMLButtonElement>("[data-picker-option]").forEach((optBtn) => {
@@ -1324,10 +1441,6 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           state.hasAccountant ? "Avec comptable" : "Autonome",
           state.recoversVat ? "HT" : "TTC",
         ];
-        if (currentTool !== "none") {
-          const opt = CURRENT_TOOLS.find((t) => t.id === currentTool);
-          if (opt) parts.push(opt.shortLabel);
-        }
         summaryBadge.textContent = parts.join(" · ");
       }
     }
@@ -1396,48 +1509,48 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       if (!payload.showDataViz) return;
 
       const curve = buildVolumeCostCurve(state, top3);
-      const unitEl = document.getElementById("viz-unit-label");
-      if (unitEl) unitEl.textContent = curve.unitLabel;
+      const curveSvg = renderVolumeCostCurveSvg(curve);
+      const timelineSvg = renderLegalTimelineSvg(getTimelineProgress());
 
-      const svgContainer = document.getElementById("sim-cost-curve-svg");
-      if (svgContainer) {
-        svgContainer.innerHTML = renderVolumeCostCurveSvg(curve);
-      }
+      document.querySelectorAll("[data-viz-unit]").forEach((el) => {
+        el.textContent = curve.unitLabel;
+      });
+      document.querySelectorAll("[data-viz-curve]").forEach((el) => {
+        el.innerHTML = curveSvg;
+      });
 
-      const legendEl = document.getElementById("sim-cost-curve-legend");
-      if (legendEl) {
-        const volIdx = Math.max(0, ALL_VOLUMES.indexOf(state.volume));
-        legendEl.innerHTML = curve.series
-          .map((s) => {
-            const b = getBrandVisual(s.platformId);
-            const pt = s.points[volIdx];
-            const costStr = !pt || pt.effectiveAnnualCost === null
-              ? "Hors palier"
-              : pt.isCustomQuote
-                ? "Sur devis"
-                : pt.effectiveAnnualCost === 0
-                  ? "0 €"
-                  : formatEur(pt.effectiveAnnualCost);
-            const dotColor = s.rank === 3 ? "#64748B" : b.accent;
-            return `<span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200/90 bg-[#FAFBFC] px-2.5 py-1 text-xs"><span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background-color:${dotColor};"></span><span class="font-semibold text-slate-900">#${s.rank} ${escapeHtml(s.platformName)}</span><span class="tabular-nums font-bold text-slate-700">${escapeHtml(costStr)}</span></span>`;
-          })
-          .join("");
-      }
+      const volIdx = Math.max(0, ALL_VOLUMES.indexOf(state.volume));
+      const legendHtml = curve.series
+        .map((s) => {
+          const b = getBrandVisual(s.platformId);
+          const pt = s.points[volIdx];
+          const costStr = !pt || pt.effectiveAnnualCost === null
+            ? "Hors palier"
+            : pt.isCustomQuote
+              ? "Sur devis"
+              : pt.effectiveAnnualCost === 0
+                ? "0 €"
+                : formatEur(pt.effectiveAnnualCost);
+          const dotColor = s.rank === 3 ? "#64748B" : b.accent;
+          return `<span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200/90 bg-[#FAFBFC] px-2.5 py-1 text-xs"><span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background-color:${dotColor};"></span><span class="font-semibold text-slate-900">#${s.rank} ${escapeHtml(s.platformName)}</span><span class="tabular-nums font-bold text-slate-700">${escapeHtml(costStr)}</span></span>`;
+        })
+        .join("");
 
-      const timelineEl = document.getElementById("sim-timeline-svg");
-      if (timelineEl) {
-        timelineEl.innerHTML = renderLegalTimelineSvg(getTimelineProgress());
-      }
+      document.querySelectorAll("[data-viz-legend]").forEach((el) => {
+        el.innerHTML = legendHtml;
+      });
+      document.querySelectorAll("[data-viz-timeline]").forEach((el) => {
+        el.innerHTML = timelineSvg;
+      });
 
-      const penAmountEl = document.getElementById("viz-penalty-amount");
-      if (penAmountEl) {
-        penAmountEl.textContent = `jusqu'à ${formatEur(exposure.maxEmissionPenaltyYear)}/an`;
-      }
-      const penBarEl = document.getElementById("viz-penalty-bar") as HTMLElement | null;
-      if (penBarEl) {
-        const pct = Math.min(100, Math.round((exposure.maxEmissionPenaltyYear / 15000) * 100));
-        penBarEl.style.width = `${pct}%`;
-      }
+      const penText = `jusqu'à ${formatEur(exposure.maxEmissionPenaltyYear)}/an`;
+      const pct = Math.min(100, Math.round((exposure.maxEmissionPenaltyYear / 15000) * 100));
+      document.querySelectorAll("[data-viz-penalty-amount]").forEach((el) => {
+        el.textContent = penText;
+      });
+      document.querySelectorAll<HTMLElement>("[data-viz-penalty-bar]").forEach((el) => {
+        el.style.width = `${pct}%`;
+      });
     }
 
     function render(announce = false) {
@@ -1449,7 +1562,6 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       updateMigrationCard(top3);
       updateDataViz(top3, exposure);
 
-      // Update A4 Print Memo fields
       const printProf = document.getElementById("print-profile");
       const printCal = document.getElementById("print-calendar");
       const printExp = document.getElementById("print-exposure");
@@ -1500,10 +1612,10 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           mText.textContent = `${t1.platform.name} ${t1.recommendedTier.name.split(" (")[0]} · ${pStr}`;
         }
         if (mCta && t1Link) {
-          mCta.href = t1Link.href;
+          mCta.href = buildDynamicGoHref(t1.platform.id, `${payload.placement}-mobile-bar`);
           mCta.rel = t1Link.rel;
           mCta.dataset.out = `${t1.platform.id}:${payload.placement}-mobile-bar`;
-          mCta.textContent = buildMobileCtaText(t1.effectiveAnnualCost, t1.isCustomQuoteVolume);
+          mCta.textContent = buildMobileCtaText(t1.platform.id, t1.effectiveAnnualCost, t1.isCustomQuoteVolume);
         }
         if (announce) {
           announceStatus(
@@ -1528,6 +1640,9 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           const link = payload.partnerLinks[rec.platform.id];
           const brand = getBrandVisual(rec.platform.id);
           const delta = buildComparativeDelta(rec, idx, top3);
+          const micro = getOfferMicroCopy(rec, state.recoversVat, isTop1, state.status);
+          const goHref = buildDynamicGoHref(rec.platform.id, payload.placement);
+
           const deltaToneClass =
             delta.tone === "emerald"
               ? "bg-emerald-50 text-emerald-800 border-emerald-200/80"
@@ -1543,13 +1658,14 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           let priceBlockHtml = "";
           if (rec.isCustomQuoteVolume) {
             priceBlockHtml = `
-              <div class="whitespace-nowrap text-base font-bold tracking-tight text-slate-950 sm:text-lg">Sur devis</div>
+              <div class="whitespace-nowrap text-base font-bold tracking-tight text-slate-950">Sur devis</div>
               <div class="tabular-nums whitespace-nowrap text-[11px] text-slate-500">Base ${escapeHtml(formatEur(rec.annualCostHt))} HT ≤ 1 200/an</div>
             `;
           } else {
             const mainPrice = rec.effectiveAnnualCost === 0 ? "0 €" : formatEur(rec.effectiveAnnualCost);
             const mainUnit = state.recoversVat ? " HT/an" : " TTC/an";
             const priceTone = rec.effectiveAnnualCost === 0 ? "text-emerald-700" : "text-slate-950";
+            const sizeCls = isTop1 ? "text-lg sm:text-xl" : "text-base sm:text-lg";
             const subLine =
               rec.annualCostTtc === 0
                 ? "0 € HT · 0 € TTC"
@@ -1557,7 +1673,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                   ? `${formatEur(rec.annualCostTtc)} TTC payé`
                   : `Base ${formatEur(rec.annualCostHt)} HT`;
             priceBlockHtml = `
-              <div class="tabular-nums whitespace-nowrap text-lg font-bold tracking-tight sm:text-xl ${priceTone}">
+              <div class="tabular-nums whitespace-nowrap font-bold tracking-tight ${sizeCls} ${priceTone}">
                 ${escapeHtml(mainPrice)}<span class="text-[11px] font-medium text-slate-500">${mainUnit}</span>
               </div>
               <div class="tabular-nums whitespace-nowrap text-[11px] text-slate-500">${escapeHtml(subLine)}</div>
@@ -1565,28 +1681,17 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           }
 
           const cardClass = isTop1
-            ? "rounded-xl border border-blue-600/35 bg-white p-3 ring-1 ring-blue-600/10 shadow-[0_8px_24px_-12px_rgba(29,78,216,0.18)] transition-all sm:p-3.5"
-            : "rounded-xl border border-slate-200 bg-white p-3 transition-all hover:border-slate-300 sm:p-3.5";
+            ? "rounded-xl border border-blue-600/35 bg-white p-3.5 ring-1 ring-blue-600/10 shadow-[0_8px_24px_-12px_rgba(29,78,216,0.18)] transition-all"
+            : "rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 transition-all hover:border-slate-300";
           const rankClass = isTop1
             ? "font-mono-num inline-flex h-5 shrink-0 items-center rounded bg-blue-700 px-1.5 text-[11px] font-bold text-white"
             : "font-mono-num inline-flex h-5 shrink-0 items-center rounded bg-slate-100 px-1.5 text-[11px] font-bold text-slate-700";
           const ctaClass = isTop1
-            ? "btn-primary !px-3.5 text-xs lg:!min-h-[36px]"
-            : "btn-secondary !px-3.5 text-xs lg:!min-h-[36px]";
-          const ctaLabel = buildCtaLabel(
-            rec.platform.name,
-            rec.effectiveAnnualCost,
-            rec.isCustomQuoteVolume,
-            state.recoversVat,
-            isTop1
-          );
-
-          const visibleCount = isTop1 ? 2 : 1;
-          const extraStrengths = rec.fitReasons.slice(visibleCount, 2);
-          const extraTradeoffs = rec.tradeoffs.slice(visibleCount, 2);
+            ? "btn-primary max-w-full !px-3.5 text-xs lg:!min-h-[36px]"
+            : "btn-secondary max-w-full !px-3.5 text-xs lg:!min-h-[36px]";
 
           const strengthsHtml = rec.fitReasons
-            .slice(0, visibleCount)
+            .slice(0, 2)
             .map(
               (r) =>
                 `<li class="flex items-start gap-1.5 leading-snug"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true"></span><span>${escapeHtml(r)}</span></li>`
@@ -1594,35 +1699,59 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
             .join("");
 
           const tradeoffsHtml = rec.tradeoffs
-            .slice(0, visibleCount)
+            .slice(0, 2)
             .map(
               (t) =>
                 `<li class="flex items-start gap-1.5 leading-snug"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300" aria-hidden="true"></span><span>${escapeHtml(t)}</span></li>`
             )
             .join("");
 
-          const moreHtml =
-            extraStrengths.length > 0 || extraTradeoffs.length > 0
-              ? `
-                <details class="no-print mt-1.5 text-xs">
-                  <summary class="cursor-pointer list-none font-medium text-slate-500 hover:text-blue-700">+ Voir tous les critères &amp; limites</summary>
-                  <div class="mt-1.5 grid gap-2 rounded-lg bg-[#FAFBFC] p-2.5 sm:grid-cols-2">
-                    ${extraStrengths.length > 0 ? `<ul class="space-y-1 text-slate-700">${extraStrengths.map((r) => `<li class="flex items-start gap-1.5 leading-snug"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true"></span><span>${escapeHtml(r)}</span></li>`).join("")}</ul>` : ""}
-                    ${extraTradeoffs.length > 0 ? `<ul class="space-y-1 text-slate-600">${extraTradeoffs.map((t) => `<li class="flex items-start gap-1.5 leading-snug"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300" aria-hidden="true"></span><span>${escapeHtml(t)}</span></li>`).join("")}</ul>` : ""}
+          const criteriaBlock = isTop1
+            ? `
+              <div class="mt-2.5 grid gap-2 border-t border-slate-100 pt-2 text-xs sm:grid-cols-2">
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Points forts</p>
+                  <ul class="mt-1 space-y-0.5 text-slate-700">${strengthsHtml}</ul>
+                </div>
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Limites honnêtes</p>
+                  <ul class="mt-1 space-y-0.5 text-slate-600">${tradeoffsHtml}</ul>
+                </div>
+              </div>
+            `
+            : `
+              <details class="mt-1.5 text-xs">
+                <summary class="no-print cursor-pointer list-none font-medium text-blue-700 hover:underline">Comparer les critères ▾</summary>
+                <div class="mt-2 grid gap-2 border-t border-slate-100 pt-2 sm:grid-cols-2">
+                  <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Points forts</p>
+                    <ul class="mt-1 space-y-0.5 text-slate-700">${strengthsHtml}</ul>
                   </div>
-                </details>
-              `
-              : "";
+                  <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Limites honnêtes</p>
+                    <ul class="mt-1 space-y-0.5 text-slate-600">${tradeoffsHtml}</ul>
+                  </div>
+                </div>
+              </details>
+            `;
+
+          const consolidationHtml = micro.consolidationBadge
+            ? `<div class="mt-2 rounded-lg border border-amber-200 bg-amber-50/60 px-2.5 py-1 text-[11px] font-medium text-amber-900">${escapeHtml(micro.consolidationBadge)}</div>`
+            : "";
+
+          const partnerPill = link.isAffiliate
+            ? `<span class="whitespace-nowrap rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-500" title="Lien partenaire sans surcoût (Décret 2017-1434)">Partenaire</span>`
+            : "";
 
           return `
             <article class="${cardClass}">
               <div class="flex items-start justify-between gap-2.5">
                 <div class="flex min-w-0 flex-1 items-center gap-2.5">
-                  <span class="inline-flex shrink-0">${renderBrandMarkSvg(rec.platform.id, 34)}</span>
+                  <span class="inline-flex shrink-0">${renderBrandMarkSvg(rec.platform.id, isTop1 ? 34 : 30)}</span>
                   <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-1.5">
                       <span class="${rankClass}">#${idx + 1}</span>
-                      <h3 class="text-[15px] font-bold tracking-tight text-slate-950 sm:text-base">${escapeHtml(rec.platform.name)}</h3>
+                      <h3 class="text-[15px] font-bold tracking-tight text-slate-950">${escapeHtml(rec.platform.name)}</h3>
                       <span class="hidden sm:inline-flex">${badgeHtml}</span>
                     </div>
                     <p class="mt-0.5 truncate text-xs text-slate-600">
@@ -1640,8 +1769,9 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                 ${badgeHtml}
                 <span class="whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600">${escapeHtml(rec.badgeLabel)}</span>
               </div>
+              ${consolidationHtml}
               <div class="mt-2 flex flex-wrap items-center gap-2">
-                <div class="flex min-w-[110px] flex-1 items-center gap-2">
+                <div class="flex min-w-[100px] flex-1 items-center gap-2">
                   <div class="score-bar-track">
                     <div class="score-bar-fill" style="width:${rec.score}%;background-color:${isTop1 ? brand.accent : "#94A3B8"};"></div>
                   </div>
@@ -1649,23 +1779,15 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                 </div>
                 <span class="tabular-nums inline-flex whitespace-nowrap items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${deltaToneClass}">${escapeHtml(delta.label)}</span>
               </div>
-              <div class="mt-2 grid gap-2 border-t border-slate-100 pt-2 text-xs sm:grid-cols-2">
-                <div>
-                  <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Points forts</p>
-                  <ul class="mt-1 space-y-0.5 text-slate-700">${strengthsHtml}</ul>
-                </div>
-                <div>
-                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Limites honnêtes</p>
-                  <ul class="mt-1 space-y-0.5 text-slate-600">${tradeoffsHtml}</ul>
-                </div>
-              </div>
-              ${moreHtml}
+              ${criteriaBlock}
               <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
-                <span class="text-[11px] text-slate-500">
-                  Vérifié le ${escapeHtml(payload.lastVerified)} · ${link.isAffiliate ? "Lien partenaire (sans surcoût)" : "Lien direct éditeur"}
+                <span class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                  <span class="leading-snug">${escapeHtml(micro.frictionReducer)}</span>
+                  ${partnerPill}
                 </span>
-                <a href="${escapeHtml(link.href)}" target="_blank" rel="${escapeHtml(link.rel)}" data-out="${escapeHtml(rec.platform.id)}:${escapeHtml(payload.placement)}" class="${ctaClass}">
-                  ${escapeHtml(ctaLabel)}
+                <a href="${escapeHtml(goHref)}" target="_blank" rel="${escapeHtml(link.rel)}" data-out="${escapeHtml(rec.platform.id)}:${escapeHtml(payload.placement)}" class="${ctaClass}">
+                  <span class="hidden sm:inline">${escapeHtml(micro.ctaDesktop)}</span>
+                  <span class="sm:hidden">${escapeHtml(micro.ctaMobile)}</span>
                 </a>
               </div>
             </article>
@@ -1673,6 +1795,42 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
         })
         .join("");
     }
+
+    // 3-Tab Right-Column Cockpit View Switcher (Top 3 | Courbe 12m | Échéancier)
+    const tabBtns = document.querySelectorAll<HTMLButtonElement>("[data-sim-tab]");
+    const panelTop3 = document.getElementById("sim-panel-top3");
+    const panelCurve = document.getElementById("sim-panel-curve");
+    const panelTimeline = document.getElementById("sim-panel-timeline");
+    const lowerBand = document.getElementById("sim-dataviz-band");
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.simTab;
+        if (!target) return;
+        tabBtns.forEach((b) => {
+          const active = b.dataset.simTab === target;
+          b.setAttribute("aria-pressed", active ? "true" : "false");
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        if (panelTop3) panelTop3.classList.toggle("hidden", target !== "top3");
+        if (panelCurve) panelCurve.classList.toggle("hidden", target !== "curve");
+        if (panelTimeline) panelTimeline.classList.toggle("hidden", target !== "timeline");
+        if (lowerBand) lowerBand.classList.toggle("hidden", target !== "top3");
+      });
+    });
+
+    // Top 1-click "Votre outil actuel" pills
+    document.querySelectorAll<HTMLButtonElement>("[data-tool-pill]").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const val = pill.dataset.toolPill;
+        if (val && validTools.has(val)) {
+          currentTool = val as CurrentToolId;
+          closeAllPickers();
+          syncUrlHash();
+          render(true);
+        }
+      });
+    });
 
     // Desktop, Drawer & Data-Viz segmented controls
     document.querySelectorAll<HTMLButtonElement>("[data-sim-group]").forEach((btn) => {
@@ -1700,7 +1858,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       });
     });
 
-    // 100% Custom Accessible Pickers (Mobile Status, Mobile Sector, Current Tool)
+    // 100% Custom Accessible Pickers (Mobile Status, Mobile Sector, Extra Tools)
     document.querySelectorAll<HTMLButtonElement>("[data-picker-trigger]").forEach((trigger) => {
       trigger.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -1743,7 +1901,6 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       if (ev.key === "Escape") closeAllPickers();
     });
 
-    // Mobile filter drawer toggle
     const mobileToggle = document.getElementById("sim-mobile-filters-toggle");
     const controlsPanel = document.getElementById("sim-controls-panel");
     const chevronEl = document.getElementById("sim-mobile-filters-chevron");
@@ -1756,7 +1913,6 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       });
     }
 
-    // 1-Click Print / Export Executive PDF Memo
     const printBtn = document.getElementById("sim-print-btn");
     if (printBtn) {
       printBtn.addEventListener("click", () => {
@@ -1787,11 +1943,13 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       });
     }
 
-    if (hasUrlOverride) {
+    if (hasUrlOverride || safeEmbedRef) {
       render(false);
     } else if (payload.showDataViz) {
-      const timelineEl = document.getElementById("sim-timeline-svg");
-      if (timelineEl) timelineEl.innerHTML = renderLegalTimelineSvg(getTimelineProgress());
+      const timelineSvg = renderLegalTimelineSvg(getTimelineProgress());
+      document.querySelectorAll("[data-viz-timeline]").forEach((el) => {
+        el.innerHTML = timelineSvg;
+      });
     }
   }
 </script>

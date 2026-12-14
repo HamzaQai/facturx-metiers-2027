@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { METIERS } from "../src/data/metiers.ts";
 import { SITE } from "../src/config/site.ts";
+import { getAllAffiliateMeta } from "../src/lib/affiliates.ts";
 
 const DIST_DIR = path.resolve("dist");
 
@@ -52,6 +53,17 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
     assert.ok(!headersTxt.includes("script-src 'self' 'unsafe-inline'"), "CSP must not allow unsafe-inline scripts");
     assert.ok(headersTxt.includes("script-src 'self';"), "CSP must enforce script-src 'self'");
     assert.ok(headersTxt.includes("/embed") && headersTxt.includes("frame-ancestors *"), "/embed must allow iframe embedding");
+
+    // Verify robots.txt explicitly allows AI GEO bots (Google-Extended, ChatGPT-User)
+    const robotsTxt = fs.readFileSync(path.join(DIST_DIR, "robots.txt"), "utf-8");
+    assert.ok(robotsTxt.includes("Google-Extended"), "robots.txt must explicitly allow Google-Extended");
+    assert.ok(robotsTxt.includes("ChatGPT-User"), "robots.txt must explicitly allow ChatGPT-User");
+
+    // Verify embed loads live countdown script & countdown.js has no dead goatcounter stub
+    const embedHtml = fs.readFileSync(path.join(DIST_DIR, "embed", "index.html"), "utf-8");
+    assert.ok(embedHtml.includes("/js/countdown.js"), "/embed/index.html must load /js/countdown.js for live countdown");
+    const countdownJs = fs.readFileSync(path.join(DIST_DIR, "js", "countdown.js"), "utf-8");
+    assert.ok(!countdownJs.includes("goatcounter"), "countdown.js must not contain dead window.goatcounter stub");
 
     // Verify open dataset JSON parses cleanly with 9 platforms
     const openJson = JSON.parse(fs.readFileSync(path.join(DIST_DIR, "donnees", "plateformes.json"), "utf-8"));
@@ -137,9 +149,18 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
       }
 
       // Verify ALL internal page links use trailing-slash convention & resolve to existing files
+      const validPartners = new Set(Object.keys(getAllAffiliateMeta().partners));
       const hrefMatches = [...content.matchAll(/href="(\/[^"#?]*)/g)];
       for (const m of hrefMatches) {
         const href = m[1];
+        if (href.startsWith("/go/")) {
+          const partnerSlug = href.slice(4);
+          assert.ok(
+            validPartners.has(partnerSlug),
+            `Invalid outbound redirect partner "${href}" in ${relFile}`
+          );
+          continue;
+        }
         if (
           href === "/" ||
           href.startsWith("/_astro/") ||

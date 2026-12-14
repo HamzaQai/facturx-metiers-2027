@@ -34,6 +34,8 @@
     --chart-node-bg: #ffffff;
     --chart-track: #e2e8f0;
     --chart-rem: #bfdbfe;
+    --surface-info: rgba(239, 246, 255, 0.5);
+    --surface-ok: rgba(236, 253, 245, 0.5);
   }
 
   html.dark {
@@ -68,6 +70,8 @@
     --chart-node-bg: #111620;
     --chart-track: #1f2937;
     --chart-rem: rgba(59, 130, 246, 0.35);
+    --surface-info: rgba(59, 130, 246, 0.14);
+    --surface-ok: rgba(16, 185, 129, 0.13);
   }
 
   html {
@@ -546,6 +550,58 @@ select.custom-select::-ms-expand {
   border: 1px solid var(--compat-border);
 }
 
+/* 1-Click Current Tool Pill Bar (promoted to top of simulator) */
+.tool-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  padding: 0.35rem 0.7rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--surface-card);
+  color: var(--ink-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (min-width: 1024px) {
+  .tool-pill {
+    min-height: 32px;
+    padding: 0.25rem 0.65rem;
+  }
+}
+
+.tool-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+}
+
+.tool-pill[aria-pressed="true"] {
+  border-color: var(--accent-primary);
+  background-color: var(--accent-soft);
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+.tool-pill--alert[aria-pressed="true"] {
+  border-color: #dc2626;
+  background-color: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+}
+
+html.dark .tool-pill--alert[aria-pressed="true"] {
+  border-color: rgba(248, 113, 113, 0.55);
+  background-color: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+}
+
 .table-scroll {
   width: 100%;
   overflow-x: auto;
@@ -587,23 +643,25 @@ html.dark .bg-slate-100 {
 html.dark .bg-blue-50,
 html.dark .bg-blue-50\/50,
 html.dark .bg-blue-50\/40,
+html.dark .bg-blue-50\/35,
 html.dark .bg-blue-50\/25 {
-  background-color: rgba(59, 130, 246, 0.14) !important;
+  background-color: var(--surface-info) !important;
 }
 
 html.dark .bg-emerald-50,
-html.dark .bg-emerald-50\/50 {
-  background-color: rgba(16, 185, 129, 0.13) !important;
+html.dark .bg-emerald-50\/50,
+html.dark .bg-emerald-50\/40 {
+  background-color: var(--surface-ok) !important;
 }
 
 html.dark .bg-amber-50,
 html.dark .bg-amber-50\/60 {
-  background-color: rgba(245, 158, 11, 0.13) !important;
+  background-color: rgba(245, 158, 11, 0.14) !important;
 }
 
 html.dark .bg-red-50,
 html.dark .bg-red-50\/60 {
-  background-color: rgba(239, 68, 68, 0.13) !important;
+  background-color: rgba(239, 68, 68, 0.14) !important;
 }
 
 html.dark .text-slate-950,
@@ -653,6 +711,7 @@ html.dark .border-slate-300 {
 
 html.dark .border-blue-200,
 html.dark .border-blue-200\/80,
+html.dark .border-blue-200\/70,
 html.dark .border-blue-300,
 html.dark .border-blue-600\/35 {
   border-color: rgba(59, 130, 246, 0.42) !important;
@@ -662,6 +721,14 @@ html.dark .border-emerald-200,
 html.dark .border-emerald-200\/80,
 html.dark .border-emerald-200\/70 {
   border-color: rgba(52, 211, 153, 0.32) !important;
+}
+
+html.dark .border-amber-200 {
+  border-color: rgba(251, 191, 36, 0.34) !important;
+}
+
+html.dark .border-red-200 {
+  border-color: rgba(248, 113, 113, 0.36) !important;
 }
 
 html.dark .divide-slate-200 > :not(:last-child),
