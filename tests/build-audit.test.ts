@@ -69,6 +69,24 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
     const openJson = JSON.parse(fs.readFileSync(path.join(DIST_DIR, "donnees", "plateformes.json"), "utf-8"));
     assert.equal(openJson.platforms_count, 9);
     assert.equal(openJson.license, "CC-BY-4.0");
+
+    // Radical Clarity invariants: no duplicated lower dataviz band, return-magnet checklist & accountant share live,
+    // mobile results-first active on /metier/* & /statut/*, external duel-switch.js on /comparatif/*
+    const homeHtml = fs.readFileSync(path.join(DIST_DIR, "index.html"), "utf-8");
+    assert.ok(!homeHtml.includes('id="sim-dataviz-band"'), "Duplicate #sim-dataviz-band must stay removed");
+    assert.ok(homeHtml.includes('id="sim-checklist-bar"'), "Local 2027 checklist bar missing on Home");
+    assert.ok(homeHtml.includes('id="sim-acct-mailto"'), "Accountant mailto share missing under #1 on Home");
+    assert.ok(homeHtml.includes('id="sim-expert-drawer"'), "Collapsed expert <details> drawer missing on Home");
+
+    const btpHtml = fs.readFileSync(path.join(DIST_DIR, "metier", "artisan-btp", "index.html"), "utf-8");
+    assert.ok(btpHtml.includes("order-first"), "/metier/* must wire resultsFirstOnMobile via order-first");
+    const statutHtml = fs.readFileSync(path.join(DIST_DIR, "statut", "micro-entreprise", "index.html"), "utf-8");
+    assert.ok(statutHtml.includes("order-first"), "/statut/* must wire resultsFirstOnMobile via order-first");
+
+    const duelHtml = fs.readFileSync(path.join(DIST_DIR, "comparatif", "pennylane-vs-axonaut", "index.html"), "utf-8");
+    assert.ok(duelHtml.includes("/js/duel-switch.js"), "/comparatif/* must load external CSP-safe /js/duel-switch.js");
+    assert.ok(duelHtml.includes('id="duel-top-cta-a"') && duelHtml.includes('role="status"'), "/comparatif/* must wire live winner CTA swap & aria-live status");
+    assert.ok(fs.existsSync(path.join(DIST_DIR, "js", "duel-switch.js")), "dist/js/duel-switch.js missing");
   });
 
   it("enforces exact route-sitemap-canonical equality, trailing-slash internal links, D.111-7 order, and zero leaks", () => {

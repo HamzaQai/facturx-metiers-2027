@@ -57,16 +57,13 @@ const jsonLd = [
 
     <header class="max-w-4xl">
       <p class="eyebrow">Guide par forme juridique · Vérifié le {SITE.lastVerifiedHuman}</p>
-      <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+      <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
         {guide.headline}
       </h1>
-      <div class="mt-5 rounded-xl border border-slate-200 border-l-2 border-l-blue-700 bg-[#FAFBFC] p-5">
-        <p class="eyebrow">L'essentiel à retenir</p>
-        <p class="mt-1.5 text-sm leading-relaxed text-slate-800 sm:text-[15px]">{guide.directAnswer}</p>
-      </div>
+      <p class="mt-2 text-sm leading-relaxed text-slate-700">{guide.directAnswer}</p>
     </header>
 
-    <div class="mt-8">
+    <div class="mt-5">
       <Simulator
         initialStatus={guide.statusId}
         initialSector={guide.defaultSector}
