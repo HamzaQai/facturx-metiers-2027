@@ -5,48 +5,64 @@ import { SITE } from "../config/site";
 
 const statusEntries = Object.entries(STATUS_SHORT_LABELS);
 const sectorEntries = Object.entries(SECTOR_LABELS);
-const defaultSnippet = `<iframe src="${SITE.url}/embed/?ref=mon-cabinet#statut=eurl_sasu&metier=btp" title="Simulateur Plateforme Agréée Factur-X 2027" width="100%" height="920" style="border:0;border-radius:12px;" loading="lazy"></iframe>`;
+const defaultSnippet = `<iframe src="${SITE.url}/embed/?ref=mon-cabinet&theme=light#statut=eurl_sasu&metier=btp" title="Simulateur Plateforme Agréée Factur-X 2027" width="100%" height="920" style="border:0;border-radius:12px;" loading="lazy"></iframe>\n<p style="font-size:12px;margin-top:6px;color:#64748b;">Simulateur indépendant propulsé par <a href="${SITE.url}/" rel="noopener">Baromètre Factur-X</a> (registre officiel DGFiP).</p>`;
 ---
 
 <BaseLayout
-  title={`Intégrer gratuitement le simulateur Factur-X 2027 (Cabinets, CMA, CCI) | ${SITE.brand}`}
-  description="Intégrez gratuitement notre simulateur neutre et sans cookie des Plateformes Agréées (PA) Factur-X sur le site de votre cabinet d'expertise comptable, CMA, CCI ou association pro."
+  title={`Intégrer gratuitement le simulateur Factur-X 2027 (Cabinets, CMA, CCI, Blogs) | ${SITE.brand}`}
+  description="Intégrez gratuitement notre simulateur neutre et sans cookie des Plateformes Agréées (PA) Factur-X sur le site de votre cabinet d'expertise comptable, CMA, CCI ou média entrepreneur."
   canonicalPath="/integrer/"
   activeNav="home"
 >
-  <article class="mx-auto max-w-4xl px-4 pt-6 pb-16 sm:px-6 lg:px-8">
+  <article class="mx-auto max-w-5xl px-4 pt-6 pb-16 sm:px-6 lg:px-8">
     <nav aria-label="Fil d'Ariane" class="mb-4 flex items-center gap-1.5 text-xs text-slate-500">
-      <a href="/" class="hover:text-blue-800">Accueil</a>
+      <a href="/" class="hover:text-blue-700">Accueil</a>
       <span>/</span>
       <span class="font-medium text-slate-900">Intégrer le simulateur</span>
     </nav>
 
-    <header>
-      <p class="eyebrow">Widget gratuit · Zéro cookie · Zéro maintenance</p>
+    <header class="max-w-3xl">
+      <p class="eyebrow">Widget iframe gratuit · Zéro cookie · Mise à jour auto DGFiP</p>
       <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-        Intégrez le simulateur Factur-X 2027 sur le site de votre cabinet ou organisation
+        Intégrez le simulateur Factur-X 2027 sur votre site en 10 secondes
       </h1>
       <p class="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
-        Cabinets d'expertise comptable, CMA, CCI, fédérations professionnelles : offrez à vos clients et adhérents un simulateur neutre, actualisé chaque mois sur le registre officiel DGFiP, en 1 ligne HTML.
+        Cabinets d'expertise comptable, CMA, CCI, blogs entrepreneurs et fédérations : offrez à vos clients et lecteurs un outil interactif neutre, actualisé sur le registre officiel DGFiP, en 1 copier-coller HTML.
       </p>
     </header>
 
-    <section class="mt-8 rounded-2xl border border-slate-200 bg-white p-6">
+    <!-- 3 Key Value Pills for Cabinets & Media -->
+    <div class="mt-6 grid gap-3 sm:grid-cols-3">
+      <div class="rounded-xl border border-slate-200 bg-[#FAFBFC] p-4">
+        <p class="font-mono-num text-xs font-bold text-emerald-700">0 € · ZÉRO LICENCE</p>
+        <p class="mt-1 text-xs leading-relaxed text-slate-600">Usage libre et gratuit sur vos pages guides, newsletters ou intranets clients.</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-[#FAFBFC] p-4">
+        <p class="font-mono-num text-xs font-bold text-blue-700">100 % RGPD · 0 COOKIE</p>
+        <p class="mt-1 text-xs leading-relaxed text-slate-600">Calcul 100 % navigateur, aucune bannière consentement supplémentaire requise.</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-[#FAFBFC] p-4">
+        <p class="font-mono-num text-xs font-bold text-slate-900">PRÉ-CONFIGURABLE</p>
+        <p class="mt-1 text-xs leading-relaxed text-slate-600">Pré-remplissez statut, métier et thème (clair ou sombre) pour coller à votre charte.</p>
+      </div>
+    </div>
+
+    <section class="flagship-shell mt-6 p-5 sm:p-6">
       <h2 class="text-base font-bold text-slate-950">Générer votre code d'intégration iframe</h2>
 
-      <div class="mt-4 grid gap-4 sm:grid-cols-3">
+      <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <label for="emb-ref" class="block text-xs font-semibold text-slate-700">Identifiant partenaire (optionnel)</label>
+          <label for="emb-ref" class="block text-xs font-semibold text-slate-700">Nom cabinet / site</label>
           <input
             id="emb-ref"
             type="text"
             value="mon-cabinet"
             placeholder="ex. cabinet-dupont"
-            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            class="mt-1.5 min-h-[44px] w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
           />
         </div>
         <div>
-          <label for="emb-status" class="block text-xs font-semibold text-slate-700">Statut pré-sélectionné</label>
+          <label for="emb-status" class="block text-xs font-semibold text-slate-700">Statut par défaut</label>
           <span class="select-wrap mt-1.5">
             <select id="emb-status" class="custom-select appearance-none">
               {statusEntries.map(([val, lbl]) => (
@@ -59,7 +75,7 @@ const defaultSnippet = `<iframe src="${SITE.url}/embed/?ref=mon-cabinet#statut=e
           </span>
         </div>
         <div>
-          <label for="emb-sector" class="block text-xs font-semibold text-slate-700">Métier pré-sélectionné</label>
+          <label for="emb-sector" class="block text-xs font-semibold text-slate-700">Métier par défaut</label>
           <span class="select-wrap mt-1.5">
             <select id="emb-sector" class="custom-select appearance-none">
               {sectorEntries.map(([val, lbl]) => (
@@ -71,10 +87,22 @@ const defaultSnippet = `<iframe src="${SITE.url}/embed/?ref=mon-cabinet#statut=e
             </svg>
           </span>
         </div>
+        <div>
+          <label for="emb-theme" class="block text-xs font-semibold text-slate-700">Thème du widget</label>
+          <span class="select-wrap mt-1.5">
+            <select id="emb-theme" class="custom-select appearance-none">
+              <option value="light" selected>Clair (blanc pur)</option>
+              <option value="dark">Sombre (Obsidian)</option>
+            </select>
+            <svg class="select-wrap-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
+        </div>
       </div>
 
       <div class="mt-5">
-        <label for="emb-code" class="block text-xs font-semibold text-slate-700">Code HTML prêt à coller</label>
+        <label for="emb-code" class="block text-xs font-semibold text-slate-700">Code HTML prêt à coller (WordPress, Webflow, Notion, HTML)</label>
         <textarea
           id="emb-code"
           rows="4"
@@ -87,10 +115,29 @@ const defaultSnippet = `<iframe src="${SITE.url}/embed/?ref=mon-cabinet#statut=e
         <button type="button" id="emb-copy" class="btn-primary text-xs">
           Copier le code HTML
         </button>
-        <a href="/embed/" target="_blank" rel="noopener" class="btn-secondary text-xs">
-          Prévisualiser le widget →
+        <a id="emb-open-link" href="/embed/?ref=mon-cabinet&theme=light#statut=eurl_sasu&metier=btp" target="_blank" rel="noopener" class="btn-secondary text-xs">
+          Ouvrir en plein écran&nbsp;→
         </a>
-        <span id="emb-status-msg" role="status" aria-live="polite" class="text-xs font-medium text-emerald-700"></span>
+        <span id="emb-status-msg" role="status" aria-live="polite" class="text-xs font-semibold text-emerald-700"></span>
+      </div>
+    </section>
+
+    <!-- Live Interactive Preview -->
+    <section class="mt-8">
+      <div class="mb-2.5 flex items-center justify-between">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700">Aperçu temps réel du widget</h2>
+        <span class="text-xs text-slate-500">Responsive Desktop &amp; Mobile</span>
+      </div>
+      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <iframe
+          id="emb-preview-frame"
+          src="/embed/?ref=mon-cabinet&theme=light#statut=eurl_sasu&metier=btp"
+          title="Aperçu du widget simulateur Factur-X 2027"
+          width="100%"
+          height="680"
+          class="block w-full border-0"
+          loading="lazy"
+        ></iframe>
       </div>
     </section>
   </article>

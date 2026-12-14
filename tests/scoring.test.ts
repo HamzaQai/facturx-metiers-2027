@@ -25,6 +25,7 @@ import {
   getTimelineProgress,
 } from "../src/lib/scoring.ts";
 import { SITE, getPenaltyScheduleForDate, safeJsonSerialize } from "../src/config/site.ts";
+import { analyzeCurrentTool } from "../src/lib/migration.ts";
 
 describe("Data integrity, Phase-0 verification & affiliate guardrails", () => {
   it("contains 9 verified platforms with valid DGFiP metadata and consistent HT/TTC math", () => {
@@ -312,5 +313,30 @@ describe("Super Board V3 Scoring Invariants (1 536 combinations) & Dated CGI Leg
     const progress = getTimelineProgress(new Date("2026-12-14T12:00:00Z"));
     assert.ok(progress.percentElapsed > 25 && progress.percentElapsed < 35);
     assert.ok(progress.daysUntil2027 > 250 && progress.daysUntil2027 < 270);
+  });
+
+  it("produces deterministic migration & PA compatibility verdicts for current user tools", () => {
+    const sampleTop3 = simulateRecommendations(
+      { status: "micro", sector: "btp", volume: "1-10", needsBank: false, hasAccountant: false, recoversVat: false },
+      3
+    );
+    assert.equal(analyzeCurrentTool("none", sampleTop3, false), null);
+    const excelV = analyzeCurrentTool("excel", sampleTop3, false);
+    assert.equal(excelV?.tone, "danger");
+    assert.ok(excelV?.detail.includes("1737 III"));
+
+    const pennyV = analyzeCurrentTool("pennylane", sampleTop3, true);
+    assert.equal(pennyV?.tone, "emerald");
+    assert.ok(pennyV?.badge.includes("11/12/2025"));
+
+    const freebeV = analyzeCurrentTool("freebe", sampleTop3, false);
+    assert.equal(freebeV?.tone, "blue");
+    assert.ok(freebeV?.detail.includes("SUPER PDP"));
+
+    const sageV = analyzeCurrentTool("sage", sampleTop3, true);
+    assert.equal(sageV?.tone, "blue");
+
+    const otherV = analyzeCurrentTool("other_non_pa", sampleTop3, false);
+    assert.equal(otherV?.tone, "amber");
   });
 });

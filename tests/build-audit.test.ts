@@ -33,6 +33,8 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
       "robots.txt",
       "_headers",
       "favicon.svg",
+      "og-image.png",
+      path.join("js", "theme-init.js"),
       path.join("donnees", "plateformes.json"),
       path.join("donnees", "plateformes.csv"),
     ]) {
@@ -41,6 +43,9 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
         `Required deployment/GEO file missing: dist/${requiredFile}`
       );
     }
+
+    const ogStat = fs.statSync(path.join(DIST_DIR, "og-image.png"));
+    assert.ok(ogStat.size > 20000, `og-image.png looks too small (${ogStat.size} bytes)`);
 
     // Strict CSP: zero unsafe-inline in script-src; embed explicitly opens frame-ancestors *
     const headersTxt = fs.readFileSync(path.join(DIST_DIR, "_headers"), "utf-8");
@@ -107,6 +112,10 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
       if (!isEmbed) {
         assert.ok(content.includes("<title>"), `Missing <title> in ${relFile}`);
         assert.ok(content.includes('name="description"'), `Missing meta description in ${relFile}`);
+        assert.ok(content.includes('property="og:image"'), `Missing og:image in ${relFile}`);
+        assert.ok(content.includes("og-image.png"), `Missing og-image.png URL in ${relFile}`);
+        assert.ok(content.includes('name="twitter:image"'), `Missing twitter:image in ${relFile}`);
+        assert.ok(content.includes('name="twitter:card" content="summary_large_image"'), `Missing twitter summary_large_image in ${relFile}`);
         assert.ok(content.includes("13 décembre 2026"), `Missing last_verified date in ${relFile}`);
 
         const expectedCanonical =

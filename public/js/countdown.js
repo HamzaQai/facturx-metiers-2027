@@ -8,6 +8,36 @@
     node.textContent = diffDays > 0 ? diffDays + " jours" : "Échéance atteinte";
   });
 
+  // Persistent Light / Dark Theme Toggle (CSP script-src 'self' compliant)
+  var themeBtn = document.getElementById("theme-toggle-btn");
+  function syncThemeButton() {
+    if (!themeBtn) return;
+    var isDark = document.documentElement.classList.contains("dark");
+    themeBtn.setAttribute("aria-pressed", isDark ? "true" : "false");
+    themeBtn.setAttribute(
+      "aria-label",
+      isDark ? "Passer en thème clair" : "Passer en thème sombre"
+    );
+    var sun = themeBtn.querySelector("[data-icon-sun]");
+    var moon = themeBtn.querySelector("[data-icon-moon]");
+    if (sun) sun.classList.toggle("hidden", !isDark);
+    if (moon) moon.classList.toggle("hidden", isDark);
+  }
+  syncThemeButton();
+
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var nextDark = !document.documentElement.classList.contains("dark");
+      document.documentElement.classList.toggle("dark", nextDark);
+      document.documentElement.setAttribute("data-theme", nextDark ? "dark" : "light");
+      try {
+        localStorage.setItem("bfx-theme", nextDark ? "dark" : "light");
+      } catch (e) {}
+      syncThemeButton();
+      window.dispatchEvent(new CustomEvent("bfx-theme-change", { detail: { dark: nextDark } }));
+    });
+  }
+
   document.addEventListener("click", function (ev) {
     var targetEl = ev.target;
     if (!targetEl || !targetEl.closest) return;
