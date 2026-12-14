@@ -30,7 +30,11 @@ function Set-PartnerTracking([string]$key, [string]$url) {
     $uri = [System.Uri]$trimmed
     $hostName = $uri.Host.ToLowerInvariant()
     $allowed = @($partner.allowed_hosts | ForEach-Object { $_.ToLowerInvariant() })
-    if ($allowed -notcontains $hostName) {
+    $isAllowed = $false
+    foreach ($h in $allowed) {
+        if ($hostName -eq $h -or $hostName.EndsWith(".$h")) { $isAllowed = $true; break }
+    }
+    if (-not $isAllowed) {
         Write-Warning "Host '$hostName' is not in allowed_hosts for $key ($($allowed -join ', ')). Add it explicitly to config/affiliates.json only if verified official."
         throw "Blocked unverified affiliate host '$hostName' for $key"
     }
