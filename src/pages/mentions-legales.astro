@@ -4,8 +4,8 @@ import { SITE } from "../config/site";
 ---
 
 <BaseLayout
-  title={`Mentions légales & Confidentialité | ${SITE.brand}`}
-  description="Mentions légales LCEN (art. 1-1), hébergement Cloudflare Pages, calcul local sans cookie traceur et limites de responsabilité de Baromètre Factur-X."
+  title={`Mentions légales, Décret 2017-1434 & Confidentialité | ${SITE.brand}`}
+  description="Mentions légales LCEN (art. 1-1), transparence comparateur Décret n° 2017-1434 (art. L.111-7 et D.111-7), hébergement Cloudflare Pages et politique RGPD zéro cookie de Baromètre Factur-X."
   canonicalPath="/mentions-legales/"
   activeNav="home"
 >
@@ -17,7 +17,7 @@ import { SITE } from "../config/site";
     </nav>
 
     <h1 class="text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-      Mentions légales &amp; Protection des données
+      Mentions légales, Transparence &amp; Confidentialité
     </h1>
 
     <div class="mt-8 space-y-6 text-sm leading-relaxed text-slate-700">
@@ -29,8 +29,20 @@ import { SITE } from "../config/site";
             <dd class="inline">{SITE.brand} — Comparateur logiciel indépendant dédié aux Plateformes Agréées (PA) Factur-X.</dd>
           </div>
           <div>
-            <dt class="inline font-semibold text-slate-900">Éditeur : </dt>
-            <dd class="inline"><strong>Intelliacore</strong> — service éditorial indépendant (<a href="https://intelliacore.fr" target="_blank" rel="noopener noreferrer" class="underline decoration-slate-300 underline-offset-2 hover:text-blue-800">intelliacore.fr</a>).</dd>
+            <dt class="inline font-semibold text-slate-900">Éditeur &amp; directeur de la publication : </dt>
+            <dd class="inline"><strong>Hamza Qaissi</strong> — Entrepreneur Individuel, nom commercial <strong>IntelliaCore</strong>.</dd>
+          </div>
+          <div>
+            <dt class="inline font-semibold text-slate-900">SIREN : </dt>
+            <dd class="inline"><span class="font-mono-num font-semibold text-slate-900">943 851 030</span> <span class="text-slate-600">(SIRET en cours d'attribution INSEE — formalité <span class="font-mono-num">J00310436274</span>, début d'activité <span class="font-mono-num">15/12/2026</span>)</span>.</dd>
+          </div>
+          <div>
+            <dt class="inline font-semibold text-slate-900">Domiciliation : </dt>
+            <dd class="inline">Puteaux (92800), France.</dd>
+          </div>
+          <div>
+            <dt class="inline font-semibold text-slate-900">Régime TVA : </dt>
+            <dd class="inline">TVA non applicable, art. 293 B du CGI.</dd>
           </div>
           <div>
             <dt class="inline font-semibold text-slate-900">Contact &amp; droit de rectification : </dt>
@@ -39,15 +51,33 @@ import { SITE } from "../config/site";
         </dl>
       </section>
 
+      <section class="rounded-xl border border-blue-200 bg-blue-50/40 p-6">
+        <h2 class="text-base font-bold text-slate-950">Transparence comparateur (Décret n° 2017-1434 — art. L.111-7 &amp; D.111-7 Code de la consommation)</h2>
+        <ul class="mt-3 list-disc space-y-2 pl-5">
+          <li>
+            <strong>Caractère non exhaustif :</strong> {SITE.brand} compare une sélection éditoriale de <strong>9 éditeurs</strong> (7 Plateformes Agréées immatriculées DGFiP et 2 Solutions Compatibles) parmi la centaine d'opérateurs inscrits au registre officiel <a href={SITE.dgfipOfficialListUrl} target="_blank" rel="noopener noreferrer" class="font-medium text-blue-800 underline underline-offset-2">impots.gouv.fr</a>.
+          </li>
+          <li>
+            <strong>Critères de classement &amp; indépendance :</strong> le référencement est gratuit et aucun lien d'affiliation ni aucune rémunération n'influence l'ordre d'affichage ni le calcul du coût annuel (HT ou TTC selon récupération de la TVA). La formule complète est publique sur la page <a href="/methodologie/" class="font-medium text-blue-800 underline underline-offset-2">Méthodologie &amp; formule</a>.
+          </li>
+          <li>
+            <strong>Liens partenaires &amp; rémunération :</strong> certains liens sortants vers les éditeurs peuvent, une fois les partenariats activés, relever de programmes d'affiliation à la performance (balisés automatiquement par la mention « Lien partenaire » et l'attribut <code class="font-mono-num text-xs">rel="sponsored noopener noreferrer"</code>). Des acteurs sans programme affilié (ex. Henrri) sont inclus par impartialité éditoriale.
+          </li>
+          <li>
+            <strong>Actualisation des prix :</strong> {SITE.updateFrequency}. Dernière vérification complète des grilles publiques et du registre DGFiP : <strong>{SITE.lastVerifiedHuman}</strong> (<a href="/journal-des-prix/" class="font-medium text-blue-800 underline underline-offset-2">Journal daté des prix</a>).
+          </li>
+        </ul>
+      </section>
+
       <section class="rounded-xl border border-slate-200 bg-white p-6">
         <h2 class="text-base font-bold text-slate-950">Hébergement</h2>
         <p class="mt-2">
-          <strong>Cloudflare, Inc.</strong> (service Cloudflare Pages) — 101 Townsend St, San Francisco, CA 94107, États-Unis. Téléphone : <span class="font-mono-num">+1 (650) 319-8930</span> · Site : <span class="font-mono-num text-xs">https://www.cloudflare.com</span>.
+          <strong>Cloudflare, Inc.</strong> (service Cloudflare Pages) — 101 Townsend St, San Francisco, CA 94107, États-Unis · Site : <a href="https://www.cloudflare.com" target="_blank" rel="noopener noreferrer" class="font-mono-num text-xs text-blue-800 underline underline-offset-2">https://www.cloudflare.com</a>.
         </p>
       </section>
 
       <section class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-6">
-        <h2 class="text-base font-bold text-slate-950">Confidentialité, RGPD &amp; zéro cookie traceur</h2>
+        <h2 class="text-base font-bold text-slate-950">Confidentialité, RGPD &amp; zéro PII collectée</h2>
         <p class="mt-2">
           <strong>Calcul local &amp; liens partagés privés :</strong> vos choix dans le simulateur (statut, métier, volume, compte pro, TVA) sont calculés localement dans votre navigateur. Les liens générés par « Partager cette simulation » encodent ces critères dans le <strong>fragment d'URL (<code class="font-mono-num text-xs">#statut=…</code>)</strong>, qui n'est jamais transmis au serveur dans la requête HTTP. Aucune donnée personnelle (nom, e-mail, SIREN, chiffre d'affaires) n'est collectée ni stockée dans une base de données.
         </p>
@@ -55,7 +85,7 @@ import { SITE } from "../config/site";
           <strong>Aucun script publicitaire ni police tiers :</strong> les polices typographiques sont auto-hébergées avec le site ; aucun appel à Google Fonts, Google Analytics ou régie publicitaire n'est effectué et aucun cookie traceur nécessitant consentement CNIL n'est déposé.
         </p>
         <p class="mt-2">
-          <strong>Journaux techniques d'hébergement :</strong> comme tout hébergeur web, Cloudflare traite temporairement les journaux techniques HTTP (adresse IP, horodatage, chemin d'URL demandé — hors fragment <code class="font-mono-num text-xs">#</code>) aux seules fins de sécurité réseau (mitigation DDoS) et de délivrance des pages, sur la base de l'intérêt légitime (art. 6.1.f RGPD), conservés selon la politique de rétention technique de Cloudflare (généralement jusqu'à 72 heures à 30 jours pour les journaux de sécurité). Pour exercer vos droits RGPD ou introduire une réclamation auprès de la CNIL (<span class="font-mono-num text-xs">cnil.fr</span>), contactez l'éditeur ci-dessus.
+          <strong>Journaux techniques d'hébergement :</strong> comme tout hébergeur web, Cloudflare traite temporairement les journaux techniques HTTP (adresse IP, horodatage, chemin d'URL demandé — hors fragment <code class="font-mono-num text-xs">#</code>) aux seules fins de sécurité réseau (mitigation DDoS) et de délivrance des pages, sur la base de l'intérêt légitime (art. 6.1.f RGPD), conservés selon la politique de rétention technique de Cloudflare (généralement jusqu'à 72 heures à 30 jours pour les journaux de sécurité). Pour exercer vos droits RGPD ou introduire une réclamation auprès de la CNIL (<span class="font-mono-num text-xs">cnil.fr</span>), contactez <a href="mailto:contact@intelliacore.fr" class="font-mono-num text-blue-800 underline underline-offset-2">contact@intelliacore.fr</a>.
         </p>
         <p class="mt-2">
           <strong>Liens sortants :</strong> en cliquant sur un lien vers un éditeur logiciel, vous quittez {SITE.brand} et naviguez sur le site tiers soumis à sa propre politique de confidentialité et de cookies.
