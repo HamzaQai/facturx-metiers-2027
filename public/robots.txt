@@ -13,4 +13,4 @@ Allow: /
 User-agent: ClaudeBot
 Allow: /
 
-Sitemap: https://barometre-facturx.fr/sitemap.xml
+Sitemap: https://facturx-metiers-2027.pages.dev/sitemap.xml
