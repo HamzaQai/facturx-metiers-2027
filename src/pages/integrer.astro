@@ -47,19 +47,29 @@ const defaultSnippet = `<iframe src="${SITE.url}/embed/?ref=mon-cabinet#statut=e
         </div>
         <div>
           <label for="emb-status" class="block text-xs font-semibold text-slate-700">Statut pré-sélectionné</label>
-          <select id="emb-status" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
-            {statusEntries.map(([val, lbl]) => (
-              <option value={val} selected={val === "eurl_sasu"}>{lbl}</option>
-            ))}
-          </select>
+          <span class="select-wrap mt-1.5">
+            <select id="emb-status" class="custom-select appearance-none">
+              {statusEntries.map(([val, lbl]) => (
+                <option value={val} selected={val === "eurl_sasu"}>{lbl}</option>
+              ))}
+            </select>
+            <svg class="select-wrap-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
         </div>
         <div>
           <label for="emb-sector" class="block text-xs font-semibold text-slate-700">Métier pré-sélectionné</label>
-          <select id="emb-sector" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
-            {sectorEntries.map(([val, lbl]) => (
-              <option value={val} selected={val === "btp"}>{lbl}</option>
-            ))}
-          </select>
+          <span class="select-wrap mt-1.5">
+            <select id="emb-sector" class="custom-select appearance-none">
+              {sectorEntries.map(([val, lbl]) => (
+                <option value={val} selected={val === "btp"}>{lbl}</option>
+              ))}
+            </select>
+            <svg class="select-wrap-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
         </div>
       </div>
 

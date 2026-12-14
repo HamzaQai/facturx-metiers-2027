@@ -12,7 +12,7 @@ import {
   simulateRecommendations,
 } from "../../lib/scoring";
 import { getPartnerLink } from "../../lib/affiliates";
-import { getBrandVisual } from "../../lib/brands";
+import { renderBrandMarkSvg } from "../../lib/brands";
 import { SITE } from "../../config/site";
 
 export function getStaticPaths() {
@@ -271,19 +271,12 @@ const jsonLd = [
       <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:hidden">
         {allEligible.map((rec, i) => {
           const link = getPartnerLink(rec.platform.id, `metier-table-${metier.slug}`);
-          const brand = getBrandVisual(rec.platform.id);
           return (
             <article class="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4">
               <div>
                 <div class="flex items-start justify-between gap-2">
                   <div class="flex items-center gap-2.5">
-                    <span
-                      class="monogram"
-                      style={`background-color:${brand.bg};color:${brand.fg};border-color:${brand.border};`}
-                      aria-hidden="true"
-                    >
-                      {brand.initials}
-                    </span>
+                    <span class="inline-flex shrink-0" set:html={renderBrandMarkSvg(rec.platform.id, 32)} />
                     <div>
                       <div class="flex items-center gap-1.5">
                         <span class="font-mono-num rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700">#{i + 1}</span>
@@ -301,7 +294,7 @@ const jsonLd = [
                   ) : (
                     <span class="badge-sc">{rec.platform.id === "freebe" ? "Super PDP" : "PA partenaires"}</span>
                   )}
-                  <span class="font-mono-num font-bold text-slate-950">
+                  <span class="tabular-nums font-bold text-slate-950">
                     {rec.isCustomQuoteVolume ? (
                       <span>Sur devis</span>
                     ) : rec.annualCostTtc === 0 ? (
@@ -350,19 +343,12 @@ const jsonLd = [
           <tbody class="divide-y divide-slate-100">
             {allEligible.map((rec, i) => {
               const link = getPartnerLink(rec.platform.id, `metier-table-${metier.slug}`);
-              const brand = getBrandVisual(rec.platform.id);
               return (
                 <tr class="transition-colors hover:bg-slate-50/70">
                   <td class="font-mono-num px-4 py-3 font-bold text-slate-700">#{i + 1}</td>
                   <td class="px-4 py-3">
                     <div class="flex items-center gap-2">
-                      <span
-                        class="monogram !h-7 !w-7 !text-[11px]"
-                        style={`background-color:${brand.bg};color:${brand.fg};border-color:${brand.border};`}
-                        aria-hidden="true"
-                      >
-                        {brand.initials}
-                      </span>
+                      <span class="inline-flex shrink-0" set:html={renderBrandMarkSvg(rec.platform.id, 28)} />
                       <span class="font-semibold text-slate-950">{rec.platform.name}</span>
                     </div>
                   </td>

@@ -692,6 +692,132 @@ export function formatEur(amount: number): string {
   }).format(amount);
 }
 
+export interface VolumeCurvePoint {
+  volume: InvoiceVolume;
+  shortLabel: string;
+  effectiveAnnualCost: number | null; // null if tier ineligible at this volume
+  tierName: string | null;
+  isCustomQuote: boolean;
+}
+
+export interface PlatformCostCurveSeries {
+  platformId: string;
+  platformName: string;
+  rank: number; // 1 | 2 | 3
+  points: VolumeCurvePoint[];
+  hasTierJump: boolean;
+  hasCustomQuoteCap: boolean;
+}
+
+export interface VolumeCostCurveData {
+  volumes: InvoiceVolume[];
+  activeVolume: InvoiceVolume;
+  recoversVat: boolean;
+  unitLabel: "HT/an" | "TTC/an";
+  maxCost: number;
+  series: PlatformCostCurveSeries[];
+}
+
+export const ALL_VOLUMES: InvoiceVolume[] = ["1-10", "11-50", "51-100", "100+"];
+
+/**
+ * Computes the real 12-month annual cost curve across all 4 invoice volume tiers
+ * for the Top 3 currently recommended platforms (100% real scoring math, zero synthetic points).
+ */
+export function buildVolumeCostCurve(
+  input: SimulationInput,
+  top3Override?: ScoredRecommendation[]
+): VolumeCostCurveData {
+  const top3 = top3Override ?? simulateRecommendations(input, 3);
+  let maxCost = 0;
+
+  const series: PlatformCostCurveSeries[] = top3.map((rec, idx) => {
+    const points: VolumeCurvePoint[] = ALL_VOLUMES.map((vol) => {
+      const scored = scorePlatform(rec.platform, { ...input, volume: vol });
+      if (!scored) {
+        return {
+          volume: vol,
+          shortLabel: VOLUME_SHORT_LABELS[vol],
+          effectiveAnnualCost: null,
+          tierName: null,
+          isCustomQuote: false,
+        };
+      }
+      if (scored.effectiveAnnualCost > maxCost) {
+        maxCost = scored.effectiveAnnualCost;
+      }
+      return {
+        volume: vol,
+        shortLabel: VOLUME_SHORT_LABELS[vol],
+        effectiveAnnualCost: scored.effectiveAnnualCost,
+        tierName: scored.recommendedTier.name.split(" (")[0],
+        isCustomQuote: scored.isCustomQuoteVolume,
+      };
+    });
+
+    const finiteCosts = points
+      .map((pt) => pt.effectiveAnnualCost)
+      .filter((v): v is number => v !== null);
+    const hasTierJump =
+      finiteCosts.length >= 2 && Math.max(...finiteCosts) - Math.min(...finiteCosts) > 0;
+    const hasCustomQuoteCap = points.some((pt) => pt.isCustomQuote);
+
+    return {
+      platformId: rec.platform.id,
+      platformName: rec.platform.name,
+      rank: idx + 1,
+      points,
+      hasTierJump,
+      hasCustomQuoteCap,
+    };
+  });
+
+  // Always pick a clean ceiling divisible by 3 so Y-axis ticks are round euros (e.g. 0/200/400/600 or 0/300/600/900)
+  const niceMax =
+    maxCost === 0
+      ? 150
+      : maxCost <= 150
+        ? 180
+        : maxCost <= 300
+          ? 360
+          : maxCost <= 540
+            ? 600
+            : maxCost <= 810
+              ? 900
+              : Math.ceil(maxCost / 300) * 300;
+
+  return {
+    volumes: ALL_VOLUMES,
+    activeVolume: input.volume,
+    recoversVat: input.recoversVat,
+    unitLabel: input.recoversVat ? "HT/an" : "TTC/an",
+    maxCost: niceMax,
+    series,
+  };
+}
+
+export interface TimelineProgressInfo {
+  /** 0..100 percentage elapsed between 2026-09-01 (Reception) and 2027-09-01 (Emission PME/TPE) */
+  percentElapsed: number;
+  daysUntil2027: number;
+  todayHumanFr: string;
+}
+
+export function getTimelineProgress(now: Date = new Date()): TimelineProgressInfo {
+  const startMs = new Date("2026-09-01T00:00:00+02:00").getTime();
+  const endMs = new Date("2027-09-01T00:00:00+02:00").getTime();
+  const nowMs = now.getTime();
+  const rawPct = ((nowMs - startMs) / (endMs - startMs)) * 100;
+  const percentElapsed = Math.max(4, Math.min(96, Math.round(rawPct * 10) / 10));
+  const daysUntil2027 = Math.max(0, Math.ceil((endMs - nowMs) / 86400000));
+  const todayHumanFr = new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(now);
+  return { percentElapsed, daysUntil2027, todayHumanFr };
+}
+
 export function formatFrDate(isoDate: string): string {
   const [y, m, d] = isoDate.split("-");
   if (!y || !m || !d) return isoDate;

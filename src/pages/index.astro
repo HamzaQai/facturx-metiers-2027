@@ -6,7 +6,7 @@ import { METIERS } from "../data/metiers";
 import { COMPARATIFS } from "../data/comparatifs";
 import { STATUT_GUIDES } from "../data/statuts";
 import { formatEur, formatFrDate } from "../lib/scoring";
-import { getBrandVisual } from "../lib/brands";
+import { renderBrandMarkSvg } from "../lib/brands";
 import { getPartnerLink } from "../lib/affiliates";
 import { SITE } from "../config/site";
 
@@ -111,27 +111,147 @@ const jsonLd = [
   jsonLd={jsonLd}
   activeNav="home"
 >
-  <!-- Airy Pure-White Hero + Flagship Split-Screen Simulator -->
-  <section class="mx-auto max-w-7xl px-4 pt-4 pb-8 sm:px-6 lg:px-8 lg:pt-6">
-    <div class="mb-4 max-w-3xl sm:mb-5">
-      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-slate-500">
-        <span class="eyebrow">Réforme Factur-X · EN 16931</span>
-        <span class="hidden text-slate-300 sm:inline" aria-hidden="true">·</span>
-        <span class="hidden sm:inline">7 PA immatriculées DGFiP + 2 Solutions Compatibles</span>
-      </div>
-      <h1 class="mt-1.5 text-[1.45rem] font-bold leading-[1.14] text-slate-950 sm:text-[2.15rem]">
-        Quelle Plateforme Agréée Factur-X choisir pour votre métier en 2027 ?
-      </h1>
-      <p class="mt-1.5 max-w-2xl text-[13px] leading-snug text-slate-600 sm:mt-2 sm:text-[15px] sm:leading-relaxed">
-        Comparez en 4 clics le <strong class="font-semibold text-slate-900">coût réel annuel (HT ou TTC)</strong>, le statut DGFiP et les limites de chaque palier — 100 % navigateur, sans email.
-      </p>
-    </div>
+  <!-- Architectural Grid Hero + Official DGFiP Trust Seal + Flagship Split-Screen Simulator & Live Data-Viz -->
+  <section class="hero-grid-bg border-b border-slate-100">
+    <div class="mx-auto max-w-7xl px-4 pt-4 pb-10 sm:px-6 lg:px-8 lg:pt-6">
+      <div class="mb-4 flex flex-col gap-3 lg:mb-5 lg:flex-row lg:items-end lg:justify-between">
+        <div class="max-w-3xl">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-slate-500">
+            <span class="eyebrow">Réforme Factur-X · EN 16931</span>
+            <span class="hidden text-slate-300 sm:inline" aria-hidden="true">·</span>
+            <span class="hidden sm:inline">7 PA immatriculées DGFiP + 2 Solutions Compatibles</span>
+          </div>
+          <h1 class="mt-1.5 text-[1.45rem] font-bold leading-[1.14] text-slate-950 sm:text-[2.15rem]">
+            Quelle Plateforme Agréée Factur-X choisir pour votre métier en 2027 ?
+          </h1>
+          <p class="mt-1.5 max-w-2xl text-[13px] leading-snug text-slate-600 sm:mt-2 sm:text-[15px] sm:leading-relaxed">
+            Comparez en 4 clics le <strong class="font-semibold text-slate-900">coût réel annuel (HT ou TTC)</strong>, l'immatriculation DGFiP et les limites de chaque palier — 100 % navigateur, sans email.
+          </p>
+        </div>
 
-    <Simulator placement="home-simulator" />
+        <!-- Sober Institutional Trust Seal: Liste officielle DGFiP (Desktop architectural badge) -->
+        <a
+          href={SITE.dgfipOfficialListUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hidden shrink-0 items-center gap-3 rounded-xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] transition-colors hover:border-emerald-300 lg:inline-flex"
+        >
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="shrink-0">
+            <rect width="36" height="36" rx="9" fill="#ECFDF5" />
+            <rect x="0.75" y="0.75" width="34.5" height="34.5" rx="8.25" stroke="#A7F3D0" stroke-width="1.5" />
+            <path d="M18 7.5L26 10.7V17.4C26 22.4 22.6 26.7 18 28.5C13.4 26.7 10 22.4 10 17.4V10.7L18 7.5Z" fill="#059669" fill-opacity="0.14" stroke="#047857" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M14.6 18.2L17 20.6L21.8 15.6" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div class="leading-tight">
+            <div class="flex items-center gap-1.5 text-xs font-bold text-slate-950">
+              <span>Liste officielle DGFiP</span>
+              <span class="inline-block h-1.5 w-1.5 rounded-full bg-emerald-600" aria-hidden="true"></span>
+            </div>
+            <div class="mt-0.5 text-[11px] text-slate-500">
+              <span class="font-mono-num">impots.gouv.fr</span> · MAJ {SITE.lastVerifiedHuman}
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <Simulator placement="home-simulator" showDataViz={true} />
+    </div>
+  </section>
+
+  <!-- 3-Step Visual Illustrated Methodology Section (Stripe / Monito architectural storytelling, 0 emojis, 0 stock photos) -->
+  <section class="border-b border-slate-100 bg-white py-12">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="max-w-2xl">
+          <p class="eyebrow">Méthode vérifiée · Décret n° 2017-1434</p>
+          <h2 class="mt-1 text-2xl font-bold text-slate-950">
+            Comment nous classons les 9 solutions en toute indépendance
+          </h2>
+        </div>
+        <a href="/methodologie/" class="btn-secondary text-xs">
+          Voir la formule complète (100 pts)&nbsp;→
+        </a>
+      </div>
+
+      <div class="mt-6 grid gap-4 md:grid-cols-3">
+        <!-- Step 1: Official DGFiP Audit -->
+        <article class="rounded-2xl border border-slate-200/90 bg-[#FAFBFC] p-5">
+          <div class="mb-4 overflow-hidden rounded-xl border border-slate-200/80 bg-white p-3">
+            <svg viewBox="0 0 280 96" class="block h-auto w-full" aria-hidden="true">
+              <rect x="8" y="10" width="166" height="76" rx="8" fill="#F8FAFC" stroke="#E2E8F0" />
+              <rect x="20" y="24" width="68" height="7" rx="3.5" fill="#0F172A" fill-opacity="0.82" />
+              <rect x="20" y="39" width="112" height="5" rx="2.5" fill="#CBD5E1" />
+              <rect x="20" y="52" width="96" height="5" rx="2.5" fill="#CBD5E1" />
+              <rect x="20" y="65" width="76" height="5" rx="2.5" fill="#10B981" fill-opacity="0.6" />
+              <g transform="translate(192, 16)">
+                <rect width="74" height="64" rx="10" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5" />
+                <path d="M37 14L51 19.5V30.8C51 39.2 45.2 46.5 37 49.5C28.8 46.5 23 39.2 23 30.8V19.5L37 14Z" fill="#059669" fill-opacity="0.18" stroke="#047857" stroke-width="2" stroke-linejoin="round" />
+                <path d="M31.5 31.8L35.3 35.6L43.2 27.6" fill="none" stroke="#047857" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+            </svg>
+          </div>
+          <p class="font-mono-num text-xs font-bold text-blue-700">01 · REGISTRE OFFICIEL</p>
+          <h3 class="mt-1 text-base font-bold text-slate-950">Statut PA vérifié sur impots.gouv.fr</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-slate-600">
+            Chaque éditeur est recoupé avec la liste officielle DGFiP (date exacte d'immatriculation PA directe vs Solution Compatible raccordée à une PA partenaire).
+          </p>
+        </article>
+
+        <!-- Step 2: Real Tiered HT/TTC Pricing -->
+        <article class="rounded-2xl border border-slate-200/90 bg-[#FAFBFC] p-5">
+          <div class="mb-4 overflow-hidden rounded-xl border border-slate-200/80 bg-white p-3">
+            <svg viewBox="0 0 280 96" class="block h-auto w-full" aria-hidden="true">
+              <line x1="20" y1="78" x2="260" y2="78" stroke="#E2E8F0" stroke-width="1.5" />
+              <rect x="30" y="64" width="34" height="14" rx="4" fill="#10B981" />
+              <rect x="86" y="46" width="34" height="32" rx="4" fill="#2563EB" />
+              <rect x="142" y="30" width="34" height="48" rx="4" fill="#1E40AF" />
+              <rect x="198" y="18" width="34" height="60" rx="4" fill="#CBD5E1" stroke="#94A3B8" stroke-dasharray="3 2" />
+              <path d="M47 56L103 38L159 22L215 12" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-linecap="round" />
+              <circle cx="47" cy="56" r="3.5" fill="#FFFFFF" stroke="#10B981" stroke-width="2" />
+              <circle cx="103" cy="38" r="3.5" fill="#FFFFFF" stroke="#2563EB" stroke-width="2" />
+              <circle cx="159" cy="22" r="3.5" fill="#FFFFFF" stroke="#1E40AF" stroke-width="2" />
+              <rect x="184" y="5" width="76" height="16" rx="5" fill="#EFF6FF" stroke="#BFDBFE" />
+              <text x="222" y="16" text-anchor="middle" fill="#1D4ED8" font-size="8.5" font-weight="700" font-family="Inter Variable, Inter, sans-serif">HT vs TTC</text>
+            </svg>
+          </div>
+          <p class="font-mono-num text-xs font-bold text-blue-700">02 · COÛT NET RÉEL</p>
+          <h3 class="mt-1 text-base font-bold text-slate-950">32 paliers filtrés avant classement</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-slate-600">
+            Exclusions strictes selon votre statut, volume, compte pro et comptable, puis comparaison en HT ou TTC selon votre récupération de TVA — zéro biais affilié.
+          </p>
+        </article>
+
+        <!-- Step 3: 100% Local Zero-PII -->
+        <article class="rounded-2xl border border-slate-200/90 bg-[#FAFBFC] p-5">
+          <div class="mb-4 overflow-hidden rounded-xl border border-slate-200/80 bg-white p-3">
+            <svg viewBox="0 0 280 96" class="block h-auto w-full" aria-hidden="true">
+              <rect x="18" y="12" width="164" height="72" rx="9" fill="#0F172A" />
+              <circle cx="32" cy="24" r="3" fill="#475569" />
+              <circle cx="43" cy="24" r="3" fill="#475569" />
+              <circle cx="54" cy="24" r="3" fill="#475569" />
+              <rect x="30" y="38" width="94" height="6" rx="3" fill="#38BDF8" fill-opacity="0.85" />
+              <rect x="30" y="51" width="128" height="5" rx="2.5" fill="#64748B" />
+              <rect x="30" y="63" width="76" height="5" rx="2.5" fill="#34D399" />
+              <g transform="translate(198, 18)">
+                <rect width="64" height="60" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5" />
+                <rect x="20" y="29" width="24" height="18" rx="4" fill="#1D4ED8" />
+                <path d="M25 29V23.5C25 19.9 28.1 17 32 17C35.9 17 39 19.9 39 23.5V29" fill="none" stroke="#1D4ED8" stroke-width="2.4" stroke-linecap="round" />
+                <circle cx="32" cy="38" r="2.2" fill="#FFFFFF" />
+              </g>
+            </svg>
+          </div>
+          <p class="font-mono-num text-xs font-bold text-blue-700">03 · 100 % NAVIGATEUR</p>
+          <h3 class="mt-1 text-base font-bold text-slate-950">Zéro email, zéro cookie, zéro revente</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-slate-600">
+            Tout le moteur tourne localement dans votre navigateur. Vos paramètres de simulation ne quittent jamais votre appareil et restent partageables par lien direct.
+          </p>
+        </article>
+      </div>
+    </div>
   </section>
 
   <!-- Verified Master Comparison of the 9 Solutions (Desktop Table + Responsive Mobile/Tablet Cards) -->
-  <section class="border-t border-slate-100 bg-[#FAFBFC] py-12">
+  <section class="bg-[#FAFBFC] py-12">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -157,7 +277,6 @@ const jsonLd = [
       <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:hidden">
         {PLATFORMS.map((p) => {
           const { entryTier, entrySubLabel, nextPrice, nextSubLabel } = getMatrixTierSummary(p);
-          const brand = getBrandVisual(p.id);
           const link = getPartnerLink(p.id, "home-matrix");
           const rowCta =
             entryTier.annualTtc === 0
@@ -169,13 +288,7 @@ const jsonLd = [
               <div>
                 <div class="flex items-start justify-between gap-2.5">
                   <div class="flex items-center gap-2.5">
-                    <span
-                      class="monogram"
-                      style={`background-color:${brand.bg};color:${brand.fg};border-color:${brand.border};`}
-                      aria-hidden="true"
-                    >
-                      {brand.initials}
-                    </span>
+                    <span class="inline-flex shrink-0" set:html={renderBrandMarkSvg(p.id, 34)} />
                     <div>
                       <h3 class="text-sm font-bold text-slate-950">{p.name}</h3>
                       <p class="text-[11px] text-slate-500">
@@ -248,7 +361,6 @@ const jsonLd = [
           <tbody class="divide-y divide-slate-100">
             {PLATFORMS.map((p) => {
               const { entryTier, entrySubLabel, nextPrice, nextSubLabel } = getMatrixTierSummary(p);
-              const brand = getBrandVisual(p.id);
               const link = getPartnerLink(p.id, "home-matrix");
               const rowCta =
                 entryTier.annualTtc === 0
@@ -258,13 +370,7 @@ const jsonLd = [
                 <tr class="transition-colors hover:bg-slate-50/70">
                   <td class="px-4 py-3.5">
                     <div class="flex items-center gap-2.5">
-                      <span
-                        class="monogram"
-                        style={`background-color:${brand.bg};color:${brand.fg};border-color:${brand.border};`}
-                        aria-hidden="true"
-                      >
-                        {brand.initials}
-                      </span>
+                      <span class="inline-flex shrink-0" set:html={renderBrandMarkSvg(p.id, 32)} />
                       <div>
                         <div class="font-semibold text-slate-950">{p.name}</div>
                         <div class="text-xs text-slate-500">

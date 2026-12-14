@@ -4,6 +4,7 @@ import { COMPARATIFS, type ComparatifDuel } from "../../data/comparatifs";
 import { PLATFORM_MAP } from "../../data/platforms";
 import { formatEur, formatFrDate } from "../../lib/scoring";
 import { getPartnerLink } from "../../lib/affiliates";
+import { renderBrandMarkSvg } from "../../lib/brands";
 import { SITE } from "../../config/site";
 
 export function getStaticPaths() {
@@ -101,8 +102,18 @@ const jsonLd = [
             <thead>
               <tr class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
                 <th class="w-1/3 px-4 py-3.5">Critère vérifié</th>
-                <th class="w-1/3 px-4 py-3.5 text-slate-950">{pA.name}</th>
-                <th class="w-1/3 px-4 py-3.5 text-slate-950">{pB.name}</th>
+                <th class="w-1/3 px-4 py-3.5 text-slate-950">
+                  <span class="inline-flex items-center gap-2">
+                    <span class="inline-flex shrink-0" set:html={renderBrandMarkSvg(pA.id, 24)} />
+                    <span>{pA.name}</span>
+                  </span>
+                </th>
+                <th class="w-1/3 px-4 py-3.5 text-slate-950">
+                  <span class="inline-flex items-center gap-2">
+                    <span class="inline-flex shrink-0" set:html={renderBrandMarkSvg(pB.id, 24)} />
+                    <span>{pB.name}</span>
+                  </span>
+                </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -145,7 +156,10 @@ const jsonLd = [
       <div class="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6">
         <div>
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-lg font-bold text-slate-950">Choisissez {pA.name} si…</h2>
+            <h2 class="inline-flex items-center gap-2.5 text-lg font-bold text-slate-950">
+              <span class="inline-flex shrink-0" set:html={renderBrandMarkSvg(pA.id, 30)} />
+              <span>Choisissez {pA.name} si…</span>
+            </h2>
             <span class={pA.paStatus === "PA_IMMATRICULEE" ? "badge-pa" : "badge-sc"}>
               {pA.paStatus === "PA_IMMATRICULEE"
                 ? `PA ${formatFrDate(pA.dgfipRegistrationDate!)}`
@@ -176,7 +190,10 @@ const jsonLd = [
       <div class="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6">
         <div>
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-lg font-bold text-slate-950">Choisissez {pB.name} si…</h2>
+            <h2 class="inline-flex items-center gap-2.5 text-lg font-bold text-slate-950">
+              <span class="inline-flex shrink-0" set:html={renderBrandMarkSvg(pB.id, 30)} />
+              <span>Choisissez {pB.name} si…</span>
+            </h2>
             <span class={pB.paStatus === "PA_IMMATRICULEE" ? "badge-pa" : "badge-sc"}>
               {pB.paStatus === "PA_IMMATRICULEE"
                 ? `PA ${formatFrDate(pB.dgfipRegistrationDate!)}`

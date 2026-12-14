@@ -21,6 +21,8 @@ import {
   scorePlatform,
   estimatePenaltyExposure,
   normalizeVolume,
+  buildVolumeCostCurve,
+  getTimelineProgress,
 } from "../src/lib/scoring.ts";
 import { SITE, getPenaltyScheduleForDate, safeJsonSerialize } from "../src/config/site.ts";
 
@@ -274,5 +276,41 @@ describe("Super Board V3 Scoring Invariants (1 536 combinations) & Dated CGI Leg
     assert.equal(expHigh.maxEmissionPenaltyYear, 15000);
     const expLow = estimatePenaltyExposure("1-10");
     assert.equal(expLow.maxEmissionPenaltyYear, 3000);
+  });
+
+  it("computes deterministic 12-month volume cost curves (tier jumps & >1200 custom quote caps) and timeline progress", () => {
+    const microCurve = buildVolumeCostCurve({
+      status: "micro",
+      sector: "btp",
+      volume: "1-10",
+      needsBank: false,
+      hasAccountant: false,
+      recoversVat: false,
+    });
+    assert.equal(microCurve.series.length, 3);
+    assert.equal(microCurve.unitLabel, "TTC/an");
+    const shineSeries = microCurve.series.find((s) => s.platformId === "shine");
+    assert.ok(shineSeries, "Shine should appear in default Micro BTP top 3");
+    assert.equal(shineSeries.hasTierJump, true, "Shine must exhibit real Free -> Start -> Plus tier jumps");
+    assert.equal(shineSeries.points[0].effectiveAnnualCost, 0);
+    assert.ok((shineSeries.points[1].effectiveAnnualCost ?? 0) > 100);
+    assert.ok((shineSeries.points[2].effectiveAnnualCost ?? 0) > 200);
+
+    const sarlCurve = buildVolumeCostCurve({
+      status: "sarl_sas",
+      sector: "ecommerce",
+      volume: "51-100",
+      needsBank: true,
+      hasAccountant: true,
+      recoversVat: true,
+    });
+    assert.equal(sarlCurve.unitLabel, "HT/an");
+    const pennySeries = sarlCurve.series.find((s) => s.platformId === "pennylane");
+    assert.ok(pennySeries, "Pennylane should appear in SARL E-commerce top 3");
+    assert.equal(pennySeries.hasCustomQuoteCap, true, "Pennylane must flag >1200/yr custom quote on 100+");
+
+    const progress = getTimelineProgress(new Date("2026-12-14T12:00:00Z"));
+    assert.ok(progress.percentElapsed > 25 && progress.percentElapsed < 35);
+    assert.ok(progress.daysUntil2027 > 250 && progress.daysUntil2027 < 270);
   });
 });
