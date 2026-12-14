@@ -4,6 +4,7 @@ import { PLATFORMS } from "../data/platforms";
 import { METIERS } from "../data/metiers";
 import { COMPARATIFS } from "../data/comparatifs";
 import { STATUT_GUIDES } from "../data/statuts";
+import { ALL_ANALYSES } from "../data/analyses";
 import { formatEur, formatFrDate } from "../lib/scoring";
 
 export const GET: APIRoute = () => {
@@ -30,12 +31,17 @@ export const GET: APIRoute = () => {
     "",
     "## Outils & pages institutionnelles",
     `- [Simulateur interactif 4 clics](${SITE.url}/)`,
+    `- [Hub Analyses & Bulletins hebdomadaires](${SITE.url}/analyses/)`,
+    `- [Flux RSS des analyses & bulletins](${SITE.url}/feed.xml)`,
     `- [Calculateur d'amende facture électronique 2026-2027](${SITE.url}/amende-facture-electronique/)`,
     `- [Annuaire détaillé des 9 plateformes](${SITE.url}/plateformes-agreees/)`,
     `- [Journal daté des prix & immatriculations DGFiP](${SITE.url}/journal-des-prix/)`,
     `- [Calendrier légal 2026-2027 & Sanctions CGI](${SITE.url}/calendrier-2026-2027/)`,
     `- [Intégrer le simulateur gratuitement (cabinets, CMA, CCI)](${SITE.url}/integrer/)`,
     `- [Méthodologie & transparence L.111-7 / D.111-7](${SITE.url}/methodologie/)`,
+    "",
+    `## Dossiers d'analyse chiffrés & Bulletins hebdomadaires (${ALL_ANALYSES.length})`,
+    ...ALL_ANALYSES.map((a) => `- [${a.seoTitle}](${SITE.url}/analyses/${a.slug}/) [${a.dateModified}] : ${a.geoOneLiner}`),
     "",
     "## Guides par statut juridique (6)",
     ...STATUT_GUIDES.map((s) => `- [${s.name}](${SITE.url}/statut/${s.slug}/) : ${s.directAnswer}`),

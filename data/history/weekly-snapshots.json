@@ -1,0 +1,257 @@
+{
+  "snapshots": [
+    {
+      "isoWeek": "2026-W51",
+      "date": "2026-12-14",
+      "daysUntil2027": 261,
+      "lastVerified": "2026-12-13",
+      "paCount": 7,
+      "scCount": 2,
+      "freePaCount": 5,
+      "totalTiers": 32,
+      "platforms": {
+        "tiime": {
+          "name": "Tiime",
+          "paStatus": "PA_IMMATRICULEE",
+          "dgfipRegistrationDate": "2025-12-18",
+          "minAnnualHt": 0,
+          "minAnnualTtc": 0,
+          "tiers": {
+            "tiime-free": {
+              "name": "Free",
+              "annualHt": 0,
+              "annualTtc": 0
+            },
+            "tiime-initial": {
+              "name": "Initial",
+              "annualHt": 119.88,
+              "annualTtc": 143.86
+            },
+            "tiime-smart": {
+              "name": "Smart",
+              "annualHt": 215.88,
+              "annualTtc": 259.06
+            },
+            "tiime-business": {
+              "name": "Business",
+              "annualHt": 299.88,
+              "annualTtc": 359.86
+            }
+          }
+        },
+        "indy": {
+          "name": "Indy",
+          "paStatus": "PA_IMMATRICULEE",
+          "dgfipRegistrationDate": "2026-01-09",
+          "minAnnualHt": 0,
+          "minAnnualTtc": 0,
+          "tiers": {
+            "indy-essentiel": {
+              "name": "Essentiel",
+              "annualHt": 0,
+              "annualTtc": 0
+            },
+            "indy-plus": {
+              "name": "Plus",
+              "annualHt": 108,
+              "annualTtc": 129.6
+            },
+            "indy-autonomie-ei": {
+              "name": "Autonomie (EI / Libéral IR)",
+              "annualHt": 264,
+              "annualTtc": 316.8
+            },
+            "indy-autonomie-lmnp": {
+              "name": "Autonomie (SCI / LMNP)",
+              "annualHt": 288,
+              "annualTtc": 345.6
+            },
+            "indy-autonomie-societe": {
+              "name": "Autonomie (SASU / EURL / SARL / SAS)",
+              "annualHt": 588,
+              "annualTtc": 705.6
+            }
+          }
+        },
+        "qonto": {
+          "name": "Qonto",
+          "paStatus": "PA_IMMATRICULEE",
+          "dgfipRegistrationDate": "2025-12-18",
+          "minAnnualHt": 0,
+          "minAnnualTtc": 0,
+          "tiers": {
+            "qonto-facturation-free": {
+              "name": "Qonto Facturation (PA seule)",
+              "annualHt": 0,
+              "annualTtc": 0
+            },
+            "qonto-basic": {
+              "name": "Basic (Solo)",
+              "annualHt": 108,
+              "annualTtc": 129.6
+            },
+            "qonto-smart": {
+              "name": "Smart (Solo)",
+              "annualHt": 228,
+              "annualTtc": 273.6
+            },
+            "qonto-essential": {
+              "name": "Essential (Équipe / Société)",
+              "annualHt": 588,
+              "annualTtc": 705.6
+            }
+          }
+        },
+        "shine": {
+          "name": "Shine",
+          "paStatus": "PA_IMMATRICULEE",
+          "dgfipRegistrationDate": "2026-05-21",
+          "minAnnualHt": 0,
+          "minAnnualTtc": 0,
+          "tiers": {
+            "shine-free": {
+              "name": "Free",
+              "annualHt": 0,
+              "annualTtc": 0
+            },
+            "shine-start": {
+              "name": "Start",
+              "annualHt": 108,
+              "annualTtc": 129.6
+            },
+            "shine-plus": {
+              "name": "Plus",
+              "annualHt": 240,
+              "annualTtc": 288
+            },
+            "shine-business": {
+              "name": "Business",
+              "annualHt": 540,
+              "annualTtc": 648
+            }
+          }
+        },
+        "pennylane": {
+          "name": "Pennylane",
+          "paStatus": "PA_IMMATRICULEE",
+          "dgfipRegistrationDate": "2025-12-11",
+          "minAnnualHt": 84,
+          "minAnnualTtc": 100.8,
+          "tiers": {
+            "pennylane-starter": {
+              "name": "Starter (1 utilisateur · Indépendant)",
+              "annualHt": 84,
+              "annualTtc": 100.8
+            },
+            "pennylane-basique": {
+              "name": "Basique (1 utilisateur)",
+              "annualHt": 168,
+              "annualTtc": 201.6
+            },
+            "pennylane-essentiel": {
+              "name": "Essentiel (1 utilisateur)",
+              "annualHt": 288,
+              "annualTtc": 345.6
+            },
+            "pennylane-premium": {
+              "name": "Premium + Module comptable (1 user)",
+              "annualHt": 948,
+              "annualTtc": 1137.6
+            }
+          }
+        },
+        "abby": {
+          "name": "Abby",
+          "paStatus": "PA_IMMATRICULEE",
+          "dgfipRegistrationDate": "2026-01-29",
+          "minAnnualHt": 0,
+          "minAnnualTtc": 0,
+          "tiers": {
+            "abby-basique": {
+              "name": "Basique",
+              "annualHt": 0,
+              "annualTtc": 0
+            },
+            "abby-start": {
+              "name": "Start",
+              "annualHt": 108,
+              "annualTtc": 129.6
+            },
+            "abby-plus": {
+              "name": "Plus (ex-Pro)",
+              "annualHt": 180,
+              "annualTtc": 216
+            },
+            "abby-premium": {
+              "name": "Premium (ex-Business)",
+              "annualHt": 396,
+              "annualTtc": 475.2
+            }
+          }
+        },
+        "axonaut": {
+          "name": "Axonaut",
+          "paStatus": "PA_IMMATRICULEE",
+          "dgfipRegistrationDate": "2026-01-08",
+          "minAnnualHt": 931.2,
+          "minAnnualTtc": 1117.44,
+          "tiers": {
+            "axonaut-1an": {
+              "name": "TPE Tout-Inclus (engagement 1 an)",
+              "annualHt": 931.2,
+              "annualTtc": 1117.44
+            }
+          }
+        },
+        "freebe": {
+          "name": "Freebe",
+          "paStatus": "SOLUTION_COMPATIBLE",
+          "dgfipRegistrationDate": null,
+          "minAnnualHt": 125,
+          "minAnnualTtc": 150,
+          "tiers": {
+            "freebe-micro": {
+              "name": "Micro-entreprise (annuel tout inclus)",
+              "annualHt": 125,
+              "annualTtc": 150
+            },
+            "freebe-ei": {
+              "name": "Entreprise Individuelle (annuel tout inclus)",
+              "annualHt": 250,
+              "annualTtc": 300
+            },
+            "freebe-societe": {
+              "name": "Société SASU / EURL / SARL / SAS (annuel)",
+              "annualHt": 450,
+              "annualTtc": 540
+            }
+          }
+        },
+        "henrri": {
+          "name": "Henrri",
+          "paStatus": "SOLUTION_COMPATIBLE",
+          "dgfipRegistrationDate": null,
+          "minAnnualHt": 0,
+          "minAnnualTtc": 0,
+          "tiers": {
+            "henrri-pro": {
+              "name": "Pro (Gratuit)",
+              "annualHt": 0,
+              "annualTtc": 0
+            },
+            "henrri-expert": {
+              "name": "Expert",
+              "annualHt": 60,
+              "annualTtc": 72
+            },
+            "henrri-smart": {
+              "name": "Smart",
+              "annualHt": 204,
+              "annualTtc": 244.8
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@ export const SITE = {
   tagline: "Comparateur indépendant des Plateformes Agréées (PA) par métier — Réforme 2026-2027",
   // Remplacer par le domaine .fr définitif après achat en Phase 3 (ex. barometre-facturx.fr — vérifié disponible AFNIC)
   url: "https://barometre-facturx.com",
+  indexNowKey: "557f024a41a6745fbdf9c779293038f6",
   locale: "fr-FR",
   lastVerified: "2026-12-13",
   lastVerifiedHuman: "13 décembre 2026",

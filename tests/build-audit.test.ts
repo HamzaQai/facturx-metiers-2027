@@ -1,12 +1,19 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { METIERS } from "../src/data/metiers.ts";
+import { PLATFORMS } from "../src/data/platforms.ts";
+import { ALL_ANALYSES, PILLAR_ANALYSES, WEEKLY_BULLETINS } from "../src/data/analyses.ts";
+import { simulateRecommendations } from "../src/lib/scoring.ts";
 import { SITE } from "../src/config/site.ts";
 import { getAllAffiliateMeta } from "../src/lib/affiliates.ts";
+import { runGenerator } from "../scripts/generate-weekly-bulletin.mjs";
 
 const DIST_DIR = path.resolve("dist");
+const EXPECTED_HTML_PAGES = 55 + 1 + ALL_ANALYSES.length; // 55 core + /analyses/ hub + pillar & weekly analyses
+const EXPECTED_SITEMAP_URLS = EXPECTED_HTML_PAGES - 1; // minus noindex /embed/
 
 function walkHtml(dir: string): string[] {
   const out: string[] = [];
@@ -22,13 +29,21 @@ function walkHtml(dir: string): string[] {
 }
 
 describe("Static build output audit (dist/) — Super Board V3 Invariants", () => {
-  it("generates all 55 HTML pages plus open datasets (JSON/CSV), llms-full.txt, sitemap.xml, and strict CSP _headers", () => {
+  it("generates all static HTML pages plus open datasets (JSON/CSV), feed.xml, IndexNow key, llms-full.txt, sitemap.xml, and strict CSP _headers", () => {
     assert.ok(fs.existsSync(DIST_DIR), "dist/ folder missing — run npm run build first");
     const htmlFiles = walkHtml(DIST_DIR);
-    assert.equal(htmlFiles.length, 55, `Expected 55 static HTML pages (51 + amendes + journal + embed + integrer), got ${htmlFiles.length}`);
+    assert.equal(
+      htmlFiles.length,
+      EXPECTED_HTML_PAGES,
+      `Expected ${EXPECTED_HTML_PAGES} static HTML pages (55 core + /analyses/ + ${ALL_ANALYSES.length} analyses), got ${htmlFiles.length}`
+    );
+    assert.equal(PILLAR_ANALYSES.length, 8, "Expected exactly 8 pillar money-keyword analyses");
+    assert.ok(WEEKLY_BULLETINS.length >= 1, "Expected at least 1 living weekly bulletin");
 
     for (const requiredFile of [
       "sitemap.xml",
+      "feed.xml",
+      `${SITE.indexNowKey}.txt`,
       "llms.txt",
       "llms-full.txt",
       "robots.txt",
@@ -36,6 +51,7 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
       "favicon.svg",
       "og-image.png",
       path.join("js", "theme-init.js"),
+      path.join("js", "analyses-filter.js"),
       path.join("donnees", "plateformes.json"),
       path.join("donnees", "plateformes.csv"),
     ]) {
@@ -44,6 +60,19 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
         `Required deployment/GEO file missing: dist/${requiredFile}`
       );
     }
+
+    // Verify IndexNow key file exact contents
+    const indexNowTxt = fs.readFileSync(path.join(DIST_DIR, `${SITE.indexNowKey}.txt`), "utf-8").trim();
+    assert.equal(indexNowTxt, SITE.indexNowKey, "IndexNow key file content mismatch");
+
+    // Verify RSS 2.0 feed.xml & llms.txt include /analyses/
+    const feedXml = fs.readFileSync(path.join(DIST_DIR, "feed.xml"), "utf-8");
+    assert.ok(feedXml.includes("<rss version=\"2.0\""), "feed.xml must be valid RSS 2.0");
+    for (const a of ALL_ANALYSES) {
+      assert.ok(feedXml.includes(`/analyses/${a.slug}/`), `feed.xml missing analysis ${a.slug}`);
+    }
+    const llmsTxt = fs.readFileSync(path.join(DIST_DIR, "llms.txt"), "utf-8");
+    assert.ok(llmsTxt.includes("/analyses/") && llmsTxt.includes("/feed.xml"), "llms.txt must reference /analyses/ and /feed.xml");
 
     const ogStat = fs.statSync(path.join(DIST_DIR, "og-image.png"));
     assert.ok(ogStat.size > 20000, `og-image.png looks too small (${ogStat.size} bytes)`);
@@ -96,8 +125,43 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
     // Collect sitemap locs
     const sitemap = fs.readFileSync(path.join(DIST_DIR, "sitemap.xml"), "utf-8");
     const sitemapUrls = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));
-    // 55 HTML pages minus 1 noindex /embed/ = 54 indexable URLs
-    assert.equal(sitemapUrls.size, 54, `Expected 54 URLs in sitemap.xml, got ${sitemapUrls.size}`);
+    assert.equal(
+      sitemapUrls.size,
+      EXPECTED_SITEMAP_URLS,
+      `Expected ${EXPECTED_SITEMAP_URLS} URLs in sitemap.xml, got ${sitemapUrls.size}`
+    );
+
+    // Verify all analyses exist & satisfy SERP CTR + Position 0 GEO + mathematical consistency invariants
+    assert.ok(fs.existsSync(path.join(DIST_DIR, "analyses", "index.html")), "Missing /analyses/ hub");
+    const freePaNames = PLATFORMS.filter((p) => p.paStatus === "PA_IMMATRICULEE" && p.freeTierAvailable).map((p) => p.name);
+    for (const a of ALL_ANALYSES) {
+      assert.ok(a.seoTitle.length <= 60, `SERP title > 60 chars (${a.seoTitle.length}) on ${a.slug}: "${a.seoTitle}"`);
+      assert.ok(
+        a.metaDescription.length >= 140 && a.metaDescription.length <= 160,
+        `Meta description out of 140..160 range (${a.metaDescription.length}) on ${a.slug}`
+      );
+      const verdictWords = a.keyVerdict.trim().split(/\s+/).filter((w) => /[A-Za-zÀ-ÿ0-9]/.test(w)).length;
+      assert.ok(
+        verdictWords >= 40 && verdictWords <= 55,
+        `Position 0 keyVerdict out of 40..55 words (${verdictWords}) on ${a.slug}`
+      );
+      // Claude P0 consistency check: live computed #1 platform MUST appear in keyVerdict (zero contradiction!)
+      const computedTop1 = simulateRecommendations(a.simulatorPreset, 1)[0];
+      assert.ok(
+        computedTop1 && a.keyVerdict.includes(computedTop1.platform.name),
+        `Position 0 keyVerdict on ${a.slug} must cite computed #1 (${computedTop1?.platform.name})`
+      );
+      if (a.slug === "auto-entrepreneur-plateforme-agreee-gratuite") {
+        for (const paName of freePaNames) {
+          assert.ok(a.keyVerdict.includes(paName), `Dossier #1 keyVerdict missing free PA ${paName}`);
+        }
+      }
+      const artPath = path.join(DIST_DIR, "analyses", a.slug, "index.html");
+      assert.ok(fs.existsSync(artPath), `Missing analysis page: /analyses/${a.slug}/`);
+      const artHtml = fs.readFileSync(artPath, "utf-8");
+      assert.ok(artHtml.includes('"@type":"TechArticle"'), `Missing TechArticle JSON-LD in /analyses/${a.slug}/`);
+      assert.ok(artHtml.includes("<table"), `Missing first-screen comparison table in /analyses/${a.slug}/`);
+    }
 
     // Verify all 28 métier directories exist
     for (const m of METIERS) {
@@ -184,6 +248,7 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
           href.startsWith("/_astro/") ||
           href.startsWith("/donnees/") ||
           href === "/favicon.svg" ||
+          href === "/feed.xml" ||
           href === "/llms.txt" ||
           href === "/llms-full.txt" ||
           href === "/sitemap.xml"
@@ -203,6 +268,54 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
     assert.equal(indexableCanonicals.size, sitemapUrls.size);
     for (const u of indexableCanonicals) {
       assert.ok(sitemapUrls.has(u), `Indexable page ${u} missing from sitemap.xml`);
+    }
+  });
+
+  it("enforces Codex weekly bulletin invariants: same-week idempotency, tier add/remove detection, and strict fail on corrupt JSON", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "fx-bulletin-test-"));
+    try {
+      const snapshotsFile = path.join(tmpDir, "weekly-snapshots.json");
+      const bulletinsFile = path.join(tmpDir, "weeklyBulletins.json");
+      const changedUrlsFile = path.join(tmpDir, "last-changed-urls.json");
+      const baseOpts = { snapshotsFile, bulletinsFile, changedUrlsFile };
+
+      const clonePlatforms = () => JSON.parse(JSON.stringify(PLATFORMS));
+
+      // Week 50 baseline
+      const week50 = new Date("2026-12-07T08:00:00Z");
+      const p50 = clonePlatforms();
+      runGenerator(week50, { ...baseOpts, platforms: p50 });
+
+      // Week 51: simulate real price bump (100 -> 120 EUR) + new free tier added
+      const week51 = new Date("2026-12-14T08:00:00Z");
+      const p51 = clonePlatforms();
+      const penny = p51.find((p: { id: string }) => p.id === "pennylane");
+      penny.tiers[0].annualHt = 120;
+      penny.tiers[0].annualTtc = 144;
+      const axo = p51.find((p: { id: string }) => p.id === "axonaut");
+      axo.tiers.push({ ...axo.tiers[0], id: "axonaut-free-test", name: "Free Test", annualHt: 0, annualTtc: 0 });
+
+      const r1 = runGenerator(week51, { ...baseOpts, platforms: p51 });
+      assert.equal(r1.hasRealDelta, true, "Week 51 price bump + added tier must trigger hasRealDelta=true");
+      assert.equal(r1.priceChangesCount, 2, "Must detect both repriced tier AND newly added tier");
+      const bytesAfterRun1 = fs.readFileSync(bulletinsFile, "utf-8");
+
+      // Re-run identical Week 51 -> MUST remain byte-identical and preserve hasRealDelta=true!
+      const r2 = runGenerator(week51, { ...baseOpts, platforms: p51 });
+      assert.equal(r2.hasRealDelta, true, "Same-week re-run must preserve hasRealDelta=true");
+      assert.equal(r2.priceChangesCount, 2, "Same-week re-run must preserve exact change count");
+      assert.equal(r2.didChange, false, "Same-week re-run must report didChange=false");
+      assert.equal(fs.readFileSync(bulletinsFile, "utf-8"), bytesAfterRun1, "Same-week re-run must be byte-identical");
+
+      // Corrupt bulletins JSON -> MUST throw BEFORE overwriting anything!
+      fs.writeFileSync(bulletinsFile, "{corrupt json", "utf-8");
+      assert.throws(
+        () => runGenerator(week51, { ...baseOpts, platforms: p51 }),
+        "Generator must abort on corrupt JSON instead of wiping archive"
+      );
+      assert.equal(fs.readFileSync(bulletinsFile, "utf-8"), "{corrupt json", "Corrupt file must not be overwritten");
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
 });

@@ -5,6 +5,7 @@ import { METIERS } from "../data/metiers";
 import { COMPARATIFS } from "../data/comparatifs";
 import { STATUT_GUIDES } from "../data/statuts";
 import { PRICE_LOG } from "../data/priceLog";
+import { ALL_ANALYSES } from "../data/analyses";
 import { formatEur, formatFrDate } from "../lib/scoring";
 
 export const GET: APIRoute = () => {
@@ -39,6 +40,11 @@ export const GET: APIRoute = () => {
   lines.push("", "## Journal des vérifications & tarifs");
   for (const e of PRICE_LOG) {
     lines.push(`- ${e.date} | ${e.platformName} (${e.tierName}) : ${e.note}`);
+  }
+
+  lines.push("", `## Dossiers d'analyse & Bulletins hebdomadaires (${ALL_ANALYSES.length})`);
+  for (const a of ALL_ANALYSES) {
+    lines.push(`- [${a.seoTitle}](${SITE.url}/analyses/${a.slug}/) (MAJ ${a.dateModified}) : ${a.keyVerdict}`);
   }
 
   lines.push("", "## Guides par statut juridique (6)");
