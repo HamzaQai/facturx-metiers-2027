@@ -77,11 +77,25 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
     const ogStat = fs.statSync(path.join(DIST_DIR, "og-image.png"));
     assert.ok(ogStat.size > 20000, `og-image.png looks too small (${ogStat.size} bytes)`);
 
-    // Strict CSP: zero unsafe-inline in script-src; embed explicitly opens frame-ancestors *
+    // Strict CSP: zero unsafe-inline in script-src; embed explicitly detaches BOTH X-Frame-Options & CSP before frame-ancestors *
     const headersTxt = fs.readFileSync(path.join(DIST_DIR, "_headers"), "utf-8");
     assert.ok(!headersTxt.includes("script-src 'self' 'unsafe-inline'"), "CSP must not allow unsafe-inline scripts");
     assert.ok(headersTxt.includes("script-src 'self';"), "CSP must enforce script-src 'self'");
-    assert.ok(headersTxt.includes("/embed") && headersTxt.includes("frame-ancestors *"), "/embed must allow iframe embedding");
+    assert.ok(headersTxt.includes("frame-ancestors 'none'"), "/* must enforce frame-ancestors 'none'");
+    assert.ok(headersTxt.includes("X-Frame-Options: DENY"), "/* must enforce X-Frame-Options: DENY");
+    for (const embedRule of ["/embed\n", "/embed/*\n", "/embed\r\n", "/embed/*\r\n"]) {
+      const idx = headersTxt.indexOf(embedRule);
+      if (idx === -1) continue;
+      const block = headersTxt.slice(idx, headersTxt.indexOf("\n\n", idx) === -1 ? headersTxt.length : headersTxt.indexOf("\n\n", idx));
+      assert.ok(block.includes("! X-Frame-Options"), `${embedRule.trim()} must detach X-Frame-Options`);
+      assert.ok(block.includes("! Content-Security-Policy"), `${embedRule.trim()} must detach global CSP to prevent duplicate frame-ancestors 'none'`);
+      assert.ok(block.includes("frame-ancestors *"), `${embedRule.trim()} must set frame-ancestors *`);
+      assert.ok(
+        block.indexOf("! Content-Security-Policy") < block.indexOf("Content-Security-Policy:"),
+        `${embedRule.trim()} must detach CSP BEFORE setting the replacement CSP`
+      );
+    }
+    assert.ok(/\/embed\r?\n/.test(headersTxt) && /\/embed\/\*\r?\n/.test(headersTxt), "_headers must configure both /embed and /embed/*");
 
     // Verify robots.txt explicitly allows AI GEO bots (Google-Extended, ChatGPT-User)
     const robotsTxt = fs.readFileSync(path.join(DIST_DIR, "robots.txt"), "utf-8");
@@ -316,6 +330,60 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
       assert.equal(fs.readFileSync(bulletinsFile, "utf-8"), "{corrupt json", "Corrupt file must not be overwritten");
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("enforces dynamic duel tie-breaking by real cost and live CTA label/class swapping across all 12 duels (96 combos)", () => {
+    const duelSwitchJs = fs.readFileSync(path.join(DIST_DIR, "js", "duel-switch.js"), "utf-8");
+    assert.ok(
+      duelSwitchJs.includes("ctaA.textContent = snap.aCta") && duelSwitchJs.includes("ctaB.textContent = snap.bCta"),
+      "duel-switch.js must update both CTA button labels dynamically"
+    );
+
+    const comparatifDir = path.join(DIST_DIR, "comparatif");
+    const duelSlugs = fs.readdirSync(comparatifDir);
+    assert.equal(duelSlugs.length, 12, "Expected 12 duel directories");
+
+    for (const slug of duelSlugs) {
+      const html = fs.readFileSync(path.join(comparatifDir, slug, "index.html"), "utf-8");
+      const m = html.match(/<script id="duel-matrix-data" type="application\/json">([\s\S]*?)<\/script>/);
+      assert.ok(m, `Missing #duel-matrix-data in /comparatif/${slug}/`);
+      const matrix = JSON.parse(m[1]) as Record<string, {
+        aCost: string;
+        bCost: string;
+        aCta: string;
+        bCta: string;
+        aEligible: boolean;
+        bEligible: boolean;
+        winner: "a" | "b" | null;
+        winnerText: string;
+      }>;
+      assert.equal(Object.keys(matrix).length, 8, `Expected 8 combinations in /comparatif/${slug}/`);
+
+      for (const [key, snap] of Object.entries(matrix)) {
+        assert.ok(snap.aCta && snap.bCta, `Missing dynamic CTA text for ${slug} [${key}]`);
+        if (snap.aEligible && snap.bEligible && snap.aCost !== snap.bCost) {
+          assert.notEqual(
+            snap.winner,
+            null,
+            `False Ex-aequo on ${slug} [${key}]: ${snap.aCost} vs ${snap.bCost}`
+          );
+          assert.ok(
+            !snap.winnerText.includes("Ex-aequo"),
+            `False Ex-aequo text on ${slug} [${key}]: ${snap.winnerText}`
+          );
+        }
+      }
+
+      if (slug === "qonto-vs-shine") {
+        assert.equal(matrix["1-10:0"].winner, "a", "Qonto must win 1-10 sans banque");
+        assert.equal(matrix["1-10:1"].winner, "b", "Shine (0 €) must beat Qonto (108 € HT) on 1-10 compte pro tie-break");
+        assert.ok(matrix["1-10:1"].aCta.includes("108"), `Expected 108 in Qonto CTA, got: ${matrix["1-10:1"].aCta}`);
+        assert.ok(matrix["1-10:1"].bCta.includes("0 €"), `Expected 0 € in Shine CTA, got: ${matrix["1-10:1"].bCta}`);
+        assert.ok(!matrix["1-10:1"].winnerText.includes("Ex-aequo"), "qonto-vs-shine 1-10:1 must not say Ex-aequo");
+        assert.equal(matrix["51-100:1"].winner, "a", "Qonto (108 € HT) must beat Shine (240 € HT) on 51-100 compte pro");
+        assert.ok(matrix["51-100:1"].bCta.includes("240"), `Expected 240 in Shine CTA, got: ${matrix["51-100:1"].bCta}`);
+      }
     }
   });
 });

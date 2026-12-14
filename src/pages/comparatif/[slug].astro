@@ -38,15 +38,34 @@ const duelVolumes = ["1-10", "11-50", "51-100", "100+"] as const;
 const duelMatrix: Record<string, {
   aTier: string;
   aCost: string;
+  aCta: string;
   aEligible: boolean;
   aScore: number;
   bTier: string;
   bCost: string;
+  bCta: string;
   bEligible: boolean;
   bScore: number;
   winner: "a" | "b" | null;
   winnerText: string;
 }> = {};
+
+const buildDuelTopCta = (
+  p: typeof pA,
+  r: ReturnType<typeof scorePlatform>,
+  recoversVat: boolean
+): string => {
+  if (!r) return `Voir ${p.name}\u00a0→`;
+  if (r.isCustomQuoteVolume) return `Demander un devis ${p.name}\u00a0→`;
+  if (r.effectiveAnnualCost === 0) {
+    return `Démarrer sur ${p.name} · 0 €\u00a0→`;
+  }
+  const basis = recoversVat ? "HT" : "TTC";
+  if (p.id === "axonaut") {
+    return `Essai 15j ${p.name} · ${formatEur(r.effectiveAnnualCost)} ${basis}\u00a0→`;
+  }
+  return `Démarrer sur ${p.name} · ${formatEur(r.effectiveAnnualCost)} ${basis}\u00a0→`;
+};
 
 for (const vol of duelVolumes) {
   for (const bank of [false, true]) {
@@ -61,35 +80,78 @@ for (const vol of duelVolumes) {
     const unit = inp.recoversVat ? "HT/an" : "TTC/an";
     const rA = scorePlatform(pA, inp);
     const rB = scorePlatform(pB, inp);
+    const unavailableLabel = bank ? "Sans compte pro" : "Non adapté à ce volume";
     const fmt = (r: ReturnType<typeof scorePlatform>) => {
-      if (!r) return "Sans compte pro";
+      if (!r) return unavailableLabel;
       if (r.isCustomQuoteVolume) return "Sur devis (> 1 200/an)";
       return r.effectiveAnnualCost === 0 ? "0 €/an" : `${formatEur(r.effectiveAnnualCost)} ${unit}`;
     };
+    const costA = fmt(rA);
+    const costB = fmt(rB);
+
     let winner: "a" | "b" | null = null;
-    let winnerText = `Ex-aequo : ${pA.name} ${fmt(rA)} vs ${pB.name} ${fmt(rB)}.`;
+    let winnerText = bank
+      ? "Aucune des deux n'inclut de compte pro intégré sur ce profil."
+      : "Volume élevé : consultez le simulateur complet pour comparer les paliers adaptés.";
+
     if (rA && !rB) {
       winner = "a";
-      winnerText = `${pA.name} gagne (${pB.name} sans compte pro intégré).`;
+      const reason = bank ? `${pB.name} sans compte pro intégré` : `${pB.name} non adapté à ce volume`;
+      winnerText = `${pA.name} gagne (${costA} · ${reason}).`;
     } else if (rB && !rA) {
       winner = "b";
-      winnerText = `${pB.name} gagne (${pA.name} sans compte pro intégré).`;
+      const reason = bank ? `${pA.name} sans compte pro intégré` : `${pA.name} non adapté à ce volume`;
+      winnerText = `${pB.name} gagne (${costB} · ${reason}).`;
     } else if (rA && rB) {
-      if (rA.score > rB.score) {
-        winner = "a";
-        winnerText = `${pA.name} gagne : ${fmt(rA)} vs ${fmt(rB)}.`;
-      } else if (rB.score > rA.score) {
-        winner = "b";
-        winnerText = `${pB.name} gagne : ${fmt(rB)} vs ${fmt(rA)}.`;
+      // Exact parity with simulateRecommendations() tie-breakers (/methodologie/):
+      // 1. Score desc -> 2. Fixed price before custom quote -> 3. Effective annual cost asc -> 4. Direct PA before SC
+      if (rA.score !== rB.score) {
+        const aWins = rA.score > rB.score;
+        winner = aWins ? "a" : "b";
+        const winName = aWins ? pA.name : pB.name;
+        const winCost = aWins ? costA : costB;
+        const loseCost = aWins ? costB : costA;
+        const winScore = aWins ? rA.score : rB.score;
+        const loseScore = aWins ? rB.score : rA.score;
+        winnerText =
+          winCost === loseCost
+            ? `${winName} gagne au score (${winScore} vs ${loseScore}/100) à tarif égal : ${winCost}.`
+            : `${winName} gagne : ${winCost} vs ${loseCost}.`;
+      } else if (rA.isCustomQuoteVolume !== rB.isCustomQuoteVolume) {
+        const aWins = !rA.isCustomQuoteVolume;
+        winner = aWins ? "a" : "b";
+        const winName = aWins ? pA.name : pB.name;
+        const winCost = aWins ? costA : costB;
+        const loseCost = aWins ? costB : costA;
+        winnerText = `${winName} gagne (tarif fixe : ${winCost} vs ${loseCost}).`;
+      } else if (rA.effectiveAnnualCost !== rB.effectiveAnnualCost) {
+        const aWins = rA.effectiveAnnualCost < rB.effectiveAnnualCost;
+        winner = aWins ? "a" : "b";
+        const winName = aWins ? pA.name : pB.name;
+        const winCost = aWins ? costA : costB;
+        const loseCost = aWins ? costB : costA;
+        const savings = Math.abs(rA.effectiveAnnualCost - rB.effectiveAnnualCost);
+        winnerText = `${winName} gagne au coût (-${formatEur(savings)} ${unit}) : ${winCost} vs ${loseCost}.`;
+      } else if (rA.platform.paStatus !== rB.platform.paStatus) {
+        const aWins = rA.platform.paStatus === "PA_IMMATRICULEE";
+        winner = aWins ? "a" : "b";
+        const winName = aWins ? pA.name : pB.name;
+        winnerText = `${winName} gagne (PA immatriculée DGFiP à tarif égal : ${costA}).`;
+      } else {
+        winner = null;
+        winnerText = `Ex-aequo exact (${rA.score}/100 · ${costA}) : départagez sur les fonctionnalités ci-dessous.`;
       }
     }
+
     duelMatrix[`${vol}:${bank ? 1 : 0}`] = {
       aTier: rA ? rA.recommendedTier.name.split(" (")[0] : "—",
-      aCost: fmt(rA),
+      aCost: costA,
+      aCta: buildDuelTopCta(pA, rA, inp.recoversVat),
       aEligible: Boolean(rA),
       aScore: rA?.score ?? 0,
       bTier: rB ? rB.recommendedTier.name.split(" (")[0] : "—",
-      bCost: fmt(rB),
+      bCost: costB,
+      bCta: buildDuelTopCta(pB, rB, inp.recoversVat),
       bEligible: Boolean(rB),
       bScore: rB?.score ?? 0,
       winner,
@@ -115,9 +177,6 @@ const ctaB =
       : entryB.annualTtc === 0
         ? `Démarrer sur ${pB.name} · 0 €\u00a0→`
         : `Voir ${pB.name} · dès ${formatEur(entryB.monthlyHtAnnualBilling)} HT/m\u00a0→`;
-const hasZeroVsPaid =
-  (entryA.annualTtc === 0 && entryB.annualTtc > 0) ||
-  (entryB.annualTtc === 0 && entryA.annualTtc > 0);
 
 const jsonLd = [
   {
@@ -215,11 +274,11 @@ const jsonLd = [
             rel={linkA.rel}
             data-out={`${pA.id}:duel-top-${duel.slug}`}
             class:list={[
-              initialDuelSnap.winner === "b" ? "btn-secondary" : "btn-primary",
+              initialDuelSnap.winner === "a" ? "btn-primary" : "btn-secondary",
               "!whitespace-normal text-center text-xs sm:!whitespace-nowrap",
             ]}
           >
-            {ctaA}
+            {initialDuelSnap.aCta}
           </a>
           <a
             id="duel-top-cta-b"
@@ -232,7 +291,7 @@ const jsonLd = [
               "!whitespace-normal text-center text-xs sm:!whitespace-nowrap",
             ]}
           >
-            {hasZeroVsPaid && entryB.annualTtc > 0 ? `Alternative complète : ${pB.name}\u00a0→` : ctaB}
+            {initialDuelSnap.bCta}
           </a>
           <span class="text-xs text-slate-500">
             {linkA.isAffiliate || linkB.isAffiliate

@@ -562,7 +562,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                 data-picker-trigger="shareMenu"
                 class="btn-secondary !min-h-[38px] !px-2.5 text-xs lg:!min-h-[32px]"
               >
-                <span>Partager / PDF</span>
+                <span id="sim-share-menu-label">Partager / PDF</span>
                 <span aria-hidden="true">▾</span>
               </button>
               <div
@@ -2150,6 +2150,43 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       });
     }
 
+    const shareMenuLabel = document.getElementById("sim-share-menu-label");
+    let shareMenuResetTimer: number | null = null;
+    const flashShareMenuLabel = (msg: string) => {
+      if (!shareMenuLabel) return;
+      shareMenuLabel.textContent = msg;
+      if (shareMenuResetTimer !== null) window.clearTimeout(shareMenuResetTimer);
+      shareMenuResetTimer = window.setTimeout(() => {
+        shareMenuLabel.textContent = "Partager / PDF";
+        shareMenuResetTimer = null;
+      }, 1800);
+    };
+
+    const copyTextReliable = async (text: string): Promise<boolean> => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch {
+        // Fallback below
+      }
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch {
+        return false;
+      }
+    };
+
     const copyMemoBtn = document.getElementById("sim-copy-memo-btn");
     const copyMemoLabel = document.getElementById("sim-copy-memo-label");
     if (copyMemoBtn && copyMemoLabel) {
@@ -2160,18 +2197,15 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
         const mig = analyzeCurrentTool(currentTool, top3Now, state.recoversVat);
         const migLine = mig ? `${mig.toolLabel} (${mig.badge}) — ${mig.action}` : null;
         const memoTxt = buildExecutiveMemoText(state, top3Now, shareUrl, migLine, tcoMode, payload.lastVerified);
-        try {
-          await navigator.clipboard.writeText(memoTxt);
-          copyMemoLabel.textContent = "Mémo copié ✓";
+        const copied = await copyTextReliable(memoTxt);
+        closeAllPickers();
+        if (copied) {
+          flashShareMenuLabel("Mémo copié ✓");
           announceStatus("Mémo décisionnel copié pour votre expert-comptable.");
-        } catch {
-          copyMemoLabel.textContent = "Ouvrir PDF";
+        } else {
+          flashShareMenuLabel("Export PDF");
           window.print();
         }
-        setTimeout(() => {
-          copyMemoLabel.textContent = "Copier le mémo comptable";
-          closeAllPickers();
-        }, 1400);
       });
     }
 
@@ -2182,18 +2216,15 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
         ev.stopPropagation();
         const shareUrl = buildCleanShareUrl();
         window.history.replaceState({}, "", shareUrl);
-        try {
-          await navigator.clipboard.writeText(shareUrl);
-          shareLabel.textContent = "Lien copié ✓";
+        const copied = await copyTextReliable(shareUrl);
+        closeAllPickers();
+        if (copied) {
+          flashShareMenuLabel("Lien copié ✓");
           announceStatus("Lien de simulation copié dans le presse-papiers.");
-        } catch {
-          shareLabel.textContent = "URL prête";
+        } else {
+          flashShareMenuLabel("URL prête");
           announceStatus("Lien de simulation mis à jour dans la barre d'adresse.");
         }
-        setTimeout(() => {
-          shareLabel.textContent = "Copier le lien de simulation";
-          closeAllPickers();
-        }, 1400);
       });
     }
 

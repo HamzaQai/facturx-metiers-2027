@@ -20,9 +20,10 @@
 
   function syncPrimaryCta(winner) {
     if (!ctaA || !ctaB) return;
+    var aWins = winner === "a";
     var bWins = winner === "b";
-    ctaA.classList.toggle("btn-primary", !bWins);
-    ctaA.classList.toggle("btn-secondary", bWins);
+    ctaA.classList.toggle("btn-primary", aWins);
+    ctaA.classList.toggle("btn-secondary", !aWins);
     ctaB.classList.toggle("btn-primary", bWins);
     ctaB.classList.toggle("btn-secondary", !bWins);
   }
@@ -35,6 +36,8 @@
     if (bTierEl) bTierEl.textContent = "(" + snap.bTier + ")";
     if (bCostEl) bCostEl.textContent = snap.bCost;
     if (winnerEl) winnerEl.textContent = snap.winnerText;
+    if (ctaA && snap.aCta) ctaA.textContent = snap.aCta;
+    if (ctaB && snap.bCta) ctaB.textContent = snap.bCta;
     syncPrimaryCta(snap.winner);
     document.querySelectorAll("[data-duel-vol]").forEach(function (b) {
       b.setAttribute("aria-pressed", b.getAttribute("data-duel-vol") === vol ? "true" : "false");
