@@ -1,3 +1,15 @@
+const BOT_UA_RE = /bot|crawl|spider|slurp|bingpreview|headlesschrome|playwright|puppeteer|lighthouse|curl|wget|python-requests|httpx|aiohttp|go-http-client|facebookexternalhit|twitterbot|linkedinbot|slackbot|discordbot|whatsapp|telegrambot|uptimerobot|ahrefs|semrush|mj12|bytespider/i;
+
+export function isBotOrQaRequest(request, urlObj) {
+  if (!request) return false;
+  const method = String(request.method || "GET").toUpperCase();
+  if (method === "HEAD") return true;
+  if (urlObj?.searchParams?.get("qa") === "1") return true;
+  const ua = request.headers?.get?.("user-agent") || "";
+  if (!ua) return false;
+  return BOT_UA_RE.test(ua);
+}
+
 function sanitizeToken(raw, fallback = "") {
   if (!raw || typeof raw !== "string") return fallback;
   const cleaned = raw.trim().replace(/[^a-z0-9_-]/gi, "").slice(0, 48);
@@ -12,8 +24,8 @@ function isHostAllowed(hostname, allowedHosts) {
   });
 }
 
-function buildTargetUrl(affiliatesData, entry, placement) {
-  const isAffiliate = Boolean(entry.active_affiliate && entry.tracking_url);
+function buildTargetUrl(affiliatesData, entry, placement, forceOrganic = false) {
+  const isAffiliate = !forceOrganic && Boolean(entry.active_affiliate && entry.tracking_url);
   const baseUrl = isAffiliate ? entry.tracking_url : entry.destination_url;
   const url = new URL(baseUrl);
 
@@ -81,10 +93,11 @@ export function handlePartnerRedirect(context, affiliatesData) {
   const sector = sanitizeToken(reqUrl.searchParams.get("m"), "unknown");
   const embedRef = sanitizeToken(reqUrl.searchParams.get("ref"), "");
   const effectivePlacement = embedRef ? `embed-${embedRef}` : rawPlacement;
+  const botOrQa = isBotOrQaRequest(context.request, reqUrl);
 
   let resolved;
   try {
-    resolved = buildTargetUrl(affiliatesData, entry, effectivePlacement);
+    resolved = buildTargetUrl(affiliatesData, entry, effectivePlacement, botOrQa);
   } catch {
     return new Response("Invalid partner configuration", {
       status: 500,
@@ -93,36 +106,43 @@ export function handlePartnerRedirect(context, affiliatesData) {
   }
 
   // Zero-PII click telemetry via Cloudflare Workers Analytics Engine (optional binding CLICK_METRICS)
-  try {
-    if (
-      context.env &&
-      context.env.CLICK_METRICS &&
-      typeof context.env.CLICK_METRICS.writeDataPoint === "function"
-    ) {
-      context.env.CLICK_METRICS.writeDataPoint({
-        blobs: [
-          partnerId,
-          effectivePlacement,
-          status,
-          sector,
-          embedRef || "direct",
-          resolved.isAffiliate ? "affiliate" : "organic",
-        ],
-        doubles: [1],
-        indexes: [partnerId],
-      });
+  if (!botOrQa) {
+    try {
+      if (
+        context.env &&
+        context.env.CLICK_METRICS &&
+        typeof context.env.CLICK_METRICS.writeDataPoint === "function"
+      ) {
+        context.env.CLICK_METRICS.writeDataPoint({
+          blobs: [
+            partnerId,
+            effectivePlacement,
+            status,
+            sector,
+            embedRef || "direct",
+            resolved.isAffiliate ? "affiliate" : "organic",
+          ],
+          doubles: [1],
+          indexes: [partnerId],
+        });
+      }
+    } catch {
+      // Telemetry failure must never block user redirect
     }
-  } catch {
-    // Telemetry failure must never block user redirect
+  }
+
+  const headers = {
+    Location: resolved.target,
+    "Cache-Control": "no-store, max-age=0",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Robots-Tag": "noindex, nofollow",
+  };
+  if (botOrQa) {
+    headers["X-Click-Filtered"] = "bot-or-qa";
   }
 
   return new Response(null, {
     status: 302,
-    headers: {
-      Location: resolved.target,
-      "Cache-Control": "no-store, max-age=0",
-      "Referrer-Policy": "strict-origin-when-cross-origin",
-      "X-Robots-Tag": "noindex, nofollow",
-    },
+    headers,
   });
 }
