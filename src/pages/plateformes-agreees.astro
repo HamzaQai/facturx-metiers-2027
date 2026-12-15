@@ -23,8 +23,12 @@ const jsonLd = [
     "@context": "https://schema.org",
     "@type": "Dataset",
     name: "Grilles tarifaires et immatriculations DGFiP des 9 principales solutions Factur-X",
+    description:
+      "Comparatif sourcé des tarifs mensuels HT/TTC et statuts d'immatriculation DGFiP des 9 principales solutions de facturation électronique Factur-X en France.",
+    url: `${SITE.url}/plateformes-agreees/`,
     license: "https://creativecommons.org/licenses/by/4.0/",
     dateModified: SITE.lastVerified,
+    creator: { "@type": "Organization", name: SITE.brand, url: SITE.url },
     distribution: [
       { "@type": "DataDownload", encodingFormat: "application/json", contentUrl: `${SITE.url}/donnees/plateformes.json` },
       { "@type": "DataDownload", encodingFormat: "text/csv", contentUrl: `${SITE.url}/donnees/plateformes.csv` },
