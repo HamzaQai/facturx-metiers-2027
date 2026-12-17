@@ -7,7 +7,7 @@ import { handlePartnerRedirect, isBotOrQaRequest } from "../src/lib/go-redirect.
 
 describe("Anti-Bot & QA Click Bypass + _routes.json guard (/go/*)", () => {
   it("bypasses Affilae tracking URL and CLICK_METRICS writes for bots, HeadlessChrome, HEAD, and ?qa=1", () => {
-    for (const partner of ["qonto", "abby"]) {
+    for (const partner of ["qonto", "abby", "tiime", "indy", "shine"]) {
       let writes = 0;
       const env = {
         CLICK_METRICS: {
@@ -29,7 +29,11 @@ describe("Anti-Bot & QA Click Bypass + _routes.json guard (/go/*)", () => {
       );
       assert.equal(humanResp.status, 302);
       assert.equal(humanResp.headers.get("X-Click-Filtered"), null);
-      assert.ok(humanResp.headers.get("Location")?.includes("affilae.com"), `${partner} human click must use Affilae`);
+      const loc = humanResp.headers.get("Location") || "";
+      assert.ok(
+        loc.includes("affilae.com") || loc.includes("ae="),
+        `${partner} human click must use verified Affilae/ae tracking (${loc})`
+      );
       assert.equal(writes, 1);
 
       for (const req of [

@@ -66,10 +66,15 @@ describe("Data integrity, Phase-0 verification & affiliate guardrails", () => {
   });
 
   it("enforces strict lockstep between active_affiliate, tracking_url, rel, and trusted hosts", () => {
+    const henrriLink = getPartnerLink("henrri", "unit-test");
+    assert.equal(henrriLink.isAffiliate, false);
+    assert.equal(henrriLink.rel, "noopener noreferrer");
+    assert.ok(henrriLink.href.includes("utm_source=barometre-facturx"));
+
     const tiimeLink = getPartnerLink("tiime", "unit-test");
-    assert.equal(tiimeLink.isAffiliate, false);
-    assert.equal(tiimeLink.rel, "noopener noreferrer");
-    assert.ok(tiimeLink.href.includes("utm_source=barometre-facturx"));
+    assert.equal(tiimeLink.isAffiliate, true);
+    assert.equal(tiimeLink.rel, "sponsored noopener noreferrer");
+    assert.ok(tiimeLink.href.includes("affilae.com"));
 
     const baseEntry = getAllAffiliateMeta().partners.tiime;
     assert.throws(() =>

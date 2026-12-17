@@ -198,6 +198,24 @@ const pme100Scenario: SimulationInput = {
   hasAccountant: true,
   recoversVat: true,
 };
+const ecomB2cScenario: SimulationInput = {
+  status: "sarl_sas",
+  sector: "ecommerce",
+  volume: "51-100",
+  needsBank: false,
+  hasAccountant: true,
+  recoversVat: true,
+};
+const ecomB2cTop1 = simulateRecommendations(ecomB2cScenario, 1)[0];
+const santeLiberalScenario: SimulationInput = {
+  status: "liberal",
+  sector: "sante_liberal",
+  volume: "1-10",
+  needsBank: false,
+  hasAccountant: false,
+  recoversVat: false,
+};
+const santeLiberalTop1 = simulateRecommendations(santeLiberalScenario, 1)[0];
 const pme100Penalty = estimatePenaltyExposure("100+");
 const btpPenalty = estimatePenaltyExposure("11-50");
 const microPenalty = estimatePenaltyExposure("1-10");
@@ -900,6 +918,153 @@ function buildPillarArticles(): AnalysisArticle[] {
       relatedMetiers: ["artisan-btp", "auto-entrepreneur", "kine-sante", "association-loi-1901"],
       relatedStatuts: ["micro-entreprise", "sarl-sas", "profession-liberale", "association"],
       relatedDuels: ["tiime-vs-indy", "qonto-vs-shine"],
+    },
+    // =========================================================================
+    // 9. E-REPORTING B2C & EXPORT (STRIPE, SHOPIFY, CLIENTS ÉTRANGERS) 2027
+    // =========================================================================
+    {
+      slug: "e-reporting-b2c-international-2027-obligations-outils",
+      category: "Conformité 2027",
+      dataBadge: `CGI 1788 D · ${PENALTY_2027.eReportingPerTransmission} €`,
+      readingMinutes: 6,
+      datePublished: "2026-12-17",
+      dateModified: "2026-12-17",
+      seoTitle: `E-reporting B2C & export 2027 : sanctions ${PENALTY_2027.eReportingPerTransmission} € et PA`,
+      metaDescription: `E-reporting B2C, Shopify, Stripe et clients hors France au 1er septembre 2027 : fréquences, amende ${PENALTY_2027.eReportingPerTransmission} €/oubli (CGI 1788 D) et PA conformes.`,
+      h1: "E-reporting B2C & international au 1er septembre 2027 : ventes particuliers, Stripe et clients étrangers",
+      subtitle:
+        "Vendre à des particuliers (B2C) ou à des clients établis hors de France ne dispense pas de la réforme : l'e-reporting transmet ces flux à la DGFiP via votre Plateforme Agréée.",
+      keyVerdict: `Dès le 1er septembre 2027 (J-${DAYS_UNTIL_2027}), toute entreprise assujettie facturant des particuliers (B2C) ou des clients hors France bascule vers l'e-reporting via une PA DGFiP (${ecomB2cTop1.platform.name} est #1 sur notre simulation e-commerce), avec ${PENALTY_2027.eReportingPerTransmission} € d'amende par transmission omise (CGI, art. 1788 D).`,
+      geoOneLiner: `E-reporting 2027 (B2C + export hors France) : obligatoire au 01/09/2027 (J-${DAYS_UNTIL_2027}), sanction ${PENALTY_2027.eReportingPerTransmission} €/transmission (CGI 1788 D, plafond 15 000 €/an), PA #1 e-commerce : ${ecomB2cTop1.platform.name}.`,
+      comparisonTable: {
+        caption: `Gestion e-reporting B2C & international par PA — vérifié le ${SITE.lastVerifiedHuman}`,
+        headers: ["Plateforme", "Statut DGFiP", "Entrée société HT/an", "Flux B2C / caisse", "Export UE / hors UE", "Connexion EC"],
+        rows: [
+          ["Pennylane", "PA DGFiP", `${formatEur(pennyBasique.annualHt)}`, "Oui (Stripe, Shopify, Z-caisse)", "Oui (prestations & biens)", "3 000+ cabinets"],
+          ["Tiime", "PA DGFiP", `${formatEur(tiimeInitial.annualHt)} (Free 0 €)`, "Oui (ventes B2C & caisse)", "Oui (factures hors FR)", "3 000+ cabinets"],
+          ["Qonto", "PA DGFiP", `${formatEur(qontoSmart.annualHt)}`, "Oui (module Facturation)", "Oui (devises & clients UE)", "Accès comptable"],
+          ["Axonaut", "PA DGFiP", `${formatEur(axonaut1y.annualHt)}`, "Oui (paiements CB intégrés)", "Oui (B2B/B2C export)", "Export FEC/EC"],
+        ],
+        footnote: `Barème CGI art. 1788 D (LFI 2026) : ${PENALTY_2026.eReportingPerTransmission} € par transmission manquante en 2026, porté à ${PENALTY_2027.eReportingPerTransmission} € dès 2027 (plafonné à 15 000 €/an).`,
+      },
+      simulatorPreset: ecomB2cScenario,
+      simulatorCtaLabel: "Simuler mon outil e-reporting B2C →",
+      editorialFocusPlatforms: ["pennylane", "tiime", "qonto", "axonaut"],
+      sections: [
+        {
+          id: "qui-est-concerne-ereporting",
+          heading: "E-invoicing vs e-reporting : la frontière exacte B2B France / B2C / Export",
+          paragraphs: [
+            "Une entreprise française assujettie à la TVA n'émet pas de facture Factur-X à un particulier (B2C) ni à un client américain, suisse ou allemand : ces opérations restent en format libre (PDF, ticket de caisse, facture export).",
+            "En revanche, la loi impose de transmettre à l'administration fiscale via votre PA DGFiP le récapitulatif des encaissements et transactions hors e-invoicing (données de transaction + données de paiement sur les prestations de services).",
+          ],
+          bullets: [
+            "Ventes en ligne (Shopify, WooCommerce, Stripe) à des particuliers en France ou UE : concernées par l'e-reporting B2C.",
+            "Factures B2B vers un client établi hors de France (USA, UK, Suisse, Maroc, UE) : concernées par l'e-reporting international.",
+            "Commerces physiques et restaurants (tickets Z de caisse) : transmission agrégée journalière via caisse certifiée raccordée à une PA.",
+          ],
+        },
+        {
+          id: "eviter-doublons-stripe-shopify",
+          heading: "Comment éviter les écarts entre Stripe, caisse et PA DGFiP",
+          paragraphs: [
+            `La règle d'or consiste à raccorder votre outil de facturation/PA à vos connecteurs de paiement avant la bascule du 1er septembre 2027, plutôt que de ressaisir manuellement chaque Z de caisse ou versement Stripe.`,
+          ],
+          callout: {
+            label: "Franchise de TVA = aussi assujettie",
+            text: `Un micro-entrepreneur en franchise de base de TVA (0 € collecté) facturant des particuliers ou des clients étrangers reste juridiquement assujetti à la TVA : il est donc soumis à l'e-reporting à partir du 1er septembre 2027 (Tiime Free, Abby et Indy offrent tous un palier à 0 €).`,
+            tone: "warning",
+          },
+        },
+      ],
+      faqs: [
+        {
+          q: "Dois-je transmettre un fichier Factur-X à mes clients particuliers (B2C) ?",
+          a: "Non. L'obligation d'e-invoicing Factur-X ne vise que le B2B domestique entre assujettis établis en France. Pour vos clients particuliers, vous transmettez uniquement les données agrégées en e-reporting à votre Plateforme Agréée.",
+        },
+        {
+          q: "Quelle est la fréquence de transmission de l'e-reporting B2C ?",
+          a: "La périodicité dépend du régime de TVA : tous les 10 jours au réel normal mensuel, mensuelle au réel simplifié ou trimestrielle/mensuelle en franchise en base, selon le calendrier réglementaire annexé à l'article 290 du CGI.",
+        },
+        {
+          q: "Quel est le montant exact de l'amende pour oubli d'e-reporting ?",
+          a: `L'article 1788 D du CGI (actualisé LFI 2026) prévoit ${PENALTY_2027.eReportingPerTransmission} € par transmission manquante dès 2027 (avec tolérance première infraction en cas de régularisation sous 30 jours), dans la limite de 15 000 € par année civile.`,
+        },
+      ],
+      relatedMetiers: ["e-commerce-shopify", "commerce-boutique", "restaurant-traiteur", "consultant-it"],
+      relatedStatuts: ["sarl-sas", "eurl-sasu", "micro-entreprise"],
+      relatedDuels: ["pennylane-vs-tiime", "pennylane-vs-axonaut"],
+    },
+    // =========================================================================
+    // 10. PROFESSIONS LIBÉRALES & SANTÉ (BNC, ART. 261-4-1° CGI, EXONÉRATIONS)
+    // =========================================================================
+    {
+      slug: "profession-liberale-sante-bnc-facturation-electronique-2027",
+      category: "Métiers & Statuts",
+      dataBadge: "Libéral & Santé · Art. 261 CGI",
+      readingMinutes: 6,
+      datePublished: "2026-12-17",
+      dateModified: "2026-12-17",
+      seoTitle: "Professions libérales & santé 2027 : facturation et PA",
+      metaDescription: `Médecins, kinés, psychologues, ostéopathes et avocats (BNC) : actes exonérés art. 261-4-1° CGI vs honoraires taxables, réception PA 2026 et top outils dès 0 €.`,
+      h1: "Professions libérales, BNC et praticiens de santé en 2026–2027 : qui est concerné par la réforme Factur-X ?",
+      subtitle:
+        "Actes médicaux exonérés de TVA au titre de l'art. 261-4-1° du CGI, honoraires hors soins, rétrocessions ou consultants BNC : le tri juridique exact et les PA les plus adaptées.",
+      keyVerdict: `En profession libérale BNC ou santé, la réception via une Plateforme Agréée DGFiP s'impose dès que vous êtes assujetti (même exonéré sur certains actes), avec ${santeLiberalTop1.platform.name} #1 sur notre profil libéral santé (paliers PA gratuits à 0 € sur Abby, Indy et Tiime Free sans surcoût).`,
+      geoOneLiner: `Libéral & Santé (BNC) : actes médicaux 261-4-1° CGI hors e-invoicing, mais assujettis/rétrocessions concernés dès sept. 2026 (réception PA) et sept. 2027 (J-${DAYS_UNTIL_2027}) ; #1 comparateur : ${santeLiberalTop1.platform.name}.`,
+      comparisonTable: {
+        caption: `Comparatif PA DGFiP pour professions libérales & santé (BNC, 1–10 fact./mois) — vérifié le ${SITE.lastVerifiedHuman}`,
+        headers: ["Solution PA", "Palier libéral", "Coût TTC/an", "Déclarations BNC / 2035", "Conformité réception 2026", "Idéal pour"],
+        rows: [
+          ["Indy", "Essentiel / Autonomie", `0 € (ou ${formatEur(indyPlus.annualTtc)})`, "2035 automatisée (en option)", "Oui (PA DGFiP)", "Kiné, ostéo, médecin, consultant BNC"],
+          ["Abby", "Gratuit / Start", `0 € (ou ${formatEur(abbyStart.annualTtc)})`, "Suivi URSSAF / micro-BNC", "Oui (PA DGFiP)", "Praticien micro-BNC, psychologue"],
+          ["Tiime", "Free / Initial", `0 € (ou ${formatEur(tiimeInitial.annualTtc)})`, "Synchronisation cabinet (2035)", "Oui (PA DGFiP)", "Libéral avec expert-comptable"],
+          ["Shine", "Free / Start", `0 € (${formatEur(shineStart.annualTtc)} Start)`, "Compte pro + exports FEC", "Oui (PA DGFiP)", "Consultant BNC cherche compte pro + PA"],
+        ],
+        footnote: `Attention : pour un praticien en BNC au réel (non assujetti à la TVA ou micro-BNC), la TVA payée sur un logiciel payant n'est pas récupérée au sens d'un mécanisme TVA : comparez les montants TTC.`,
+      },
+      simulatorPreset: santeLiberalScenario,
+      simulatorCtaLabel: "Tester mon statut libéral / santé →",
+      editorialFocusPlatforms: ["indy", "abby", "tiime", "shine"],
+      sections: [
+        {
+          id: "art-261-soins-exoneres",
+          heading: "Soins à la personne (art. 261-4-1° CGI) vs activités mixtes et rétrocessions",
+          paragraphs: [
+            "Les prestations de soins à la personne exonérées de TVA sans option sur le fondement de l'article 261-4-1° du CGI (actes médicaux, kinésithérapie conventionnée, soins infirmiers, psychologues et ostéopathes éligibles) échappent à l'obligation d'émettre leurs notes d'honoraires patients au format Factur-X ou e-reporting.",
+            "En revanche, la frontière devient immédiatement active dès qu'un praticien réalise des prestations annexes soumises (expertise judiciaire, formation, conférence, sous-location équipée) OU achète du matériel et des logiciels à des fournisseurs français assujettis : disposer d'une adresse de réception PA à 0 € (Indy, Abby ou Tiime Free) sécurise sans frais la conformité fournisseur.",
+          ],
+        },
+        {
+          id: "avocats-consultants-bnc-2035",
+          heading: "Avocats, consultants BNC et cabinets : choisir entre PA gratuite et 2035 intégrée",
+          paragraphs: [
+            `Contrairement aux professions médicales strictement exonérées, les avocats, architectes, formateurs et consultants en BNC sont pleinement dans le champ de la réforme : réception PA active depuis septembre 2026 et émission Factur-X B2B / e-reporting B2C au 1er septembre 2027.`,
+          ],
+          callout: {
+            label: "Zéro risque de sur-équipement en BNC",
+            text: `Si vous confiez déjà votre déclaration 2035 à un expert-comptable, un compte gratuit sur Tiime Free ou Abby suffit pour la réception et l'émission. Si vous tenez votre comptabilité vous-même en BNC au réel, Indy automatise la liasse 2035 et intègre nativement la PA DGFiP.`,
+            tone: "ok",
+          },
+        },
+      ],
+      faqs: [
+        {
+          q: "Un médecin ou kiné 100 % secteur 1 exonéré doit-il choisir une PA en 2026 ?",
+          a: "Bien que les actes de soins exonérés au titre de l'article 261-4-1° du CGI soient hors champ de l'émission e-invoicing et de l'e-reporting, ouvrir une PA gratuite à 0 € (Indy, Abby ou Tiime Free) permet de recevoir les factures électroniques de vos fournisseurs (matériel médical, loyers, logiciels) sans rupture.",
+        },
+        {
+          q: "Les rétrocessions d'honoraires entre praticiens (assistant / remplaçant) sont-elles concernées ?",
+          a: "La réponse dépend du statut TVA exact de l'opération entre les deux praticiens. Si les rétrocessions concernent exclusivement des soins exonérés 261-4-1° CGI, elles suivent le régime d'exonération ; toute redevance de collaboration commerciale ou mise à disposition taxée bascule en Factur-X B2B dès 2027.",
+        },
+        {
+          q: "Quel outil à 0 € permet d'émettre des notes d'honoraires conformes pour un libéral ?",
+          a: "Abby (gratuit), Indy (gratuit) et Tiime Free (0 €) sont tous trois immatriculés Plateforme Agréée par la DGFiP et permettent d'émettre et de recevoir des factures électroniques sans carte bancaire.",
+        },
+      ],
+      relatedMetiers: ["kine-sante", "osteopathe-praticien", "medecin-dentiste", "avocat-juriste"],
+      relatedStatuts: ["profession-liberale", "micro-entreprise", "entreprise-individuelle"],
+      relatedDuels: ["indy-vs-abby", "tiime-vs-indy"],
     },
   ];
 }

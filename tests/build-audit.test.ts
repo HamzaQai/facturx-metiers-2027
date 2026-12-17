@@ -37,7 +37,7 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
       EXPECTED_HTML_PAGES,
       `Expected ${EXPECTED_HTML_PAGES} static HTML pages (55 core + /analyses/ + ${ALL_ANALYSES.length} analyses), got ${htmlFiles.length}`
     );
-    assert.equal(PILLAR_ANALYSES.length, 8, "Expected exactly 8 pillar money-keyword analyses");
+    assert.equal(PILLAR_ANALYSES.length, 10, "Expected exactly 10 pillar money-keyword analyses");
     assert.ok(WEEKLY_BULLETINS.length >= 1, "Expected at least 1 living weekly bulletin");
 
     for (const requiredFile of [
