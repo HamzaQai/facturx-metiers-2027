@@ -80,7 +80,10 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
     // Strict CSP: zero unsafe-inline in script-src; embed explicitly detaches BOTH X-Frame-Options & CSP before frame-ancestors *
     const headersTxt = fs.readFileSync(path.join(DIST_DIR, "_headers"), "utf-8");
     assert.ok(!headersTxt.includes("script-src 'self' 'unsafe-inline'"), "CSP must not allow unsafe-inline scripts");
-    assert.ok(headersTxt.includes("script-src 'self';"), "CSP must enforce script-src 'self'");
+    assert.ok(
+      headersTxt.includes("script-src 'self' https://static.cloudflareinsights.com;"),
+      "CSP must enforce strict script-src 'self' + Cloudflare Insights beacon",
+    );
     assert.ok(headersTxt.includes("frame-ancestors 'none'"), "/* must enforce frame-ancestors 'none'");
     assert.ok(headersTxt.includes("X-Frame-Options: DENY"), "/* must enforce X-Frame-Options: DENY");
     for (const embedRule of ["/embed\n", "/embed/*\n", "/embed\r\n", "/embed/*\r\n"]) {

@@ -547,7 +547,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
             <h2 id="sim-results-heading" class="whitespace-nowrap text-[15px] font-bold text-slate-950 sm:text-base">
               Top {initialTop3.length} recommandé
             </h2>
-            <p id="sim-profile-summary" class="truncate text-xs font-medium text-slate-500 lg:hidden">
+            <p id="sim-profile-summary" class="text-xs font-medium leading-snug text-slate-500 lg:hidden">
               {STATUS_SHORT_LABELS[initialStatus]} · {SECTOR_SHORT_LABELS[initialSector]} · {VOLUME_SHORT_LABELS[initialVolume]}
             </p>
           </div>
@@ -720,8 +720,8 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                       </div>
                     </div>
 
-                    <!-- Mobile < sm ONLY: PA Badge on its own non-overlapping row -->
-                    <div class="mt-1.5 flex flex-wrap items-center gap-1.5 sm:hidden">
+                    <!-- Mobile < sm ONLY: Single crisp compliance badge + lightweight delta text (no multi-badge clutter) -->
+                    <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] sm:hidden">
                       {rec.platform.paStatus === "PA_IMMATRICULEE" ? (
                         <a
                           href={SITE.dgfipOfficialListUrl}
@@ -738,9 +738,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                       ) : (
                         <span class="badge-sc">{buildScBadgeLabel(rec.platform.id)}</span>
                       )}
-                      <span class:list={["tabular-nums inline-flex whitespace-nowrap items-center rounded border px-1.5 py-0.5 text-[10.5px] font-semibold", deltaToneClass]}>
-                        {delta.label}
-                      </span>
+                      {isTop1 && <span class="font-semibold tabular-nums text-emerald-700">{delta.label}</span>}
                     </div>
 
                     {micro.consolidationBadge && (
@@ -1925,9 +1923,9 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                   ${subPriceHtml}
                 </div>
               </div>
-              <div class="mt-1.5 flex flex-wrap items-center gap-1.5 sm:hidden">
+              <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] sm:hidden">
                 ${badgeHtml}
-                <span class="tabular-nums inline-flex whitespace-nowrap items-center rounded border px-1.5 py-0.5 text-[10.5px] font-semibold ${deltaToneClass}">${escapeHtml(delta.label)}</span>
+                ${isTop1 ? `<span class="font-semibold tabular-nums text-emerald-700">${escapeHtml(delta.label)}</span>` : ""}
               </div>
               ${consolidationHtml}
               ${bodyHtml}
