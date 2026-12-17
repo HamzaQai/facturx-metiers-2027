@@ -12,8 +12,8 @@ import { getAllAffiliateMeta } from "../src/lib/affiliates.ts";
 import { runGenerator } from "../scripts/generate-weekly-bulletin.mjs";
 
 const DIST_DIR = path.resolve("dist");
-const EXPECTED_HTML_PAGES = 55 + 1 + ALL_ANALYSES.length; // 55 core + /analyses/ hub + pillar & weekly analyses
-const EXPECTED_SITEMAP_URLS = EXPECTED_HTML_PAGES - 1; // minus noindex /embed/
+const EXPECTED_HTML_PAGES = 55 + 1 + 1 + ALL_ANALYSES.length; // 55 core + 404.html + /analyses/ hub + pillar & weekly analyses
+const EXPECTED_SITEMAP_URLS = EXPECTED_HTML_PAGES - 2; // minus noindex /embed/ and /404.html
 
 function walkHtml(dir: string): string[] {
   const out: string[] = [];
@@ -193,7 +193,7 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
     for (const file of htmlFiles) {
       const content = fs.readFileSync(file, "utf-8");
       const relFile = path.relative(DIST_DIR, file).replace(/\\/g, "/");
-      const isEmbed = relFile === "embed/index.html";
+      const isNonIndexable = relFile === "embed/index.html" || relFile === "404.html";
 
       assert.ok(!slopRegex.test(content), `AI-slop or placeholder found in ${relFile}`);
       assert.ok(!content.includes("fonts.googleapis.com"), `External Google Fonts leak in ${relFile}`);
@@ -220,7 +220,7 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
         assert.doesNotThrow(() => JSON.parse(m[1]), `Invalid JSON-LD in ${relFile}`);
       }
 
-      if (!isEmbed) {
+      if (!isNonIndexable) {
         assert.ok(content.includes("<title>"), `Missing <title> in ${relFile}`);
         assert.ok(content.includes('name="description"'), `Missing meta description in ${relFile}`);
         assert.ok(content.includes('property="og:image"'), `Missing og:image in ${relFile}`);
@@ -237,7 +237,7 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
         assert.equal(canMatch?.[1], expectedCanonical, `Canonical mismatch in ${relFile}`);
         indexableCanonicals.add(expectedCanonical);
       } else {
-        assert.ok(content.includes('content="noindex, follow"'), "/embed/ must be noindex");
+        assert.ok(content.includes('content="noindex, follow"'), `${relFile} must be noindex`);
       }
 
       // On métier pages, D.111-7 transparency notice MUST appear BEFORE the first outbound commercial CTA

@@ -1,0 +1,22 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Page introuvable (404) · Baromètre Factur-X"
+  description="Cette page n'existe plus ou l'adresse est incorrecte. Accédez au simulateur des Plateformes Agréées DGFiP Factur-X 2027."
+  canonicalPath="/404.html"
+  robots="noindex, follow"
+>
+  <section class="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
+    <p class="font-mono-num text-xs font-bold uppercase tracking-wider text-slate-500">Erreur 404</p>
+    <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Page introuvable</h1>
+    <p class="mt-3 text-sm leading-relaxed text-slate-600">
+      L’adresse demandée n’existe pas ou a été déplacée. Lancez votre simulation Plateforme Agréée 2027 ou consultez les dossiers chiffrés.
+    </p>
+    <div class="mt-6 flex flex-wrap justify-center gap-3">
+      <a href="/" class="btn-primary">Ouvrir le simulateur Factur-X →</a>
+      <a href="/analyses/" class="btn-secondary">Voir les analyses 2027</a>
+    </div>
+  </section>
+</BaseLayout>

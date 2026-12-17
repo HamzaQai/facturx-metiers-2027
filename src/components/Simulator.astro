@@ -293,7 +293,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       <div
         id="sim-controls-panel"
         class:list={[
-          "no-print min-w-0 bg-[#FAFBFC] p-3.5 sm:p-4 lg:col-span-4 lg:p-5",
+          "no-print min-w-0 scroll-mt-20 bg-[#FAFBFC] p-3.5 sm:p-4 lg:col-span-4 lg:p-5",
           resultsFirstOnMobile
             ? "rounded-b-2xl border-t border-slate-200/80 lg:rounded-b-none lg:rounded-l-2xl lg:border-t-0 lg:border-r"
             : "rounded-t-2xl border-b border-slate-200/80 lg:rounded-tr-none lg:rounded-l-2xl lg:border-b-0 lg:border-r",
@@ -547,9 +547,16 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
             <h2 id="sim-results-heading" class="whitespace-nowrap text-[15px] font-bold text-slate-950 sm:text-base">
               Top {initialTop3.length} recommandé
             </h2>
-            <p id="sim-profile-summary" class="text-xs font-medium leading-snug text-slate-500 lg:hidden">
-              {STATUS_SHORT_LABELS[initialStatus]} · {SECTOR_SHORT_LABELS[initialSector]} · {VOLUME_SHORT_LABELS[initialVolume]}
-            </p>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 lg:hidden">
+              <p id="sim-profile-summary" class="text-xs font-medium leading-snug text-slate-500">
+                {STATUS_SHORT_LABELS[initialStatus]} · {SECTOR_SHORT_LABELS[initialSector]} · {VOLUME_SHORT_LABELS[initialVolume]}
+              </p>
+              {resultsFirstOnMobile && (
+                <a href="#sim-controls-panel" class="text-xs font-semibold text-blue-700 underline whitespace-nowrap">
+                  Modifier ↓
+                </a>
+              )}
+            </div>
           </div>
 
           {!embedMode && (
