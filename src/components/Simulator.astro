@@ -879,7 +879,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           {!embedMode && (
             <div
               id="sim-checklist-bar"
-              class="no-print mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border border-slate-200/80 bg-[#FAFBFC] px-3 py-1.5 text-[11px] text-slate-700"
+              class="no-print mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border border-slate-200/80 bg-[#FAFBFC] px-3 py-1.5 text-xs text-slate-700"
             >
               <span class="whitespace-nowrap font-semibold text-slate-900">
                 Checklist 2027 (<span id="sim-checklist-count" class="font-mono-num">0</span>/3)
@@ -897,6 +897,9 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
                   <input type="checkbox" data-fx-check="mentionsReady" class="h-3.5 w-3.5 rounded border-slate-300 accent-blue-700" />
                   <span>Mentions</span>
                 </label>
+                <a href="/kit-facturx-2027/" class="whitespace-nowrap font-semibold text-blue-700 hover:underline">
+                  Checklist 15 pts + e-mail éditeur (Kit PDF 19 €)&nbsp;→
+                </a>
               </div>
             </div>
           )}

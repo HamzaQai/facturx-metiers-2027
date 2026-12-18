@@ -15,6 +15,7 @@ export const GET: APIRoute = () => {
     `> Données ouvertes sous licence CC-BY 4.0 · Dernière vérification : ${SITE.lastVerified}`,
     `> Jeux de données ouverts : ${SITE.url}/donnees/plateformes.json | ${SITE.url}/donnees/plateformes.csv`,
     `> Journal daté des prix & immatriculations : ${SITE.url}/journal-des-prix/`,
+    `> Kit Prêt Factur-X 2027 (PDF A4 · 19 € net, TVA art. 293 B du CGI) : ${SITE.url}/kit-facturx-2027/`,
     `> Source officielle DGFiP : ${SITE.dgfipOfficialListUrl}`,
     `> Barèmes sanctions : ${SITE.legalCalendar.sanctionsSummary}`,
     "",

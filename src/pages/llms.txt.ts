@@ -38,6 +38,7 @@ export const GET: APIRoute = () => {
     `- [Journal daté des prix & immatriculations DGFiP](${SITE.url}/journal-des-prix/)`,
     `- [Calendrier légal 2026-2027 & Sanctions CGI](${SITE.url}/calendrier-2026-2027/)`,
     `- [Intégrer le simulateur gratuitement (cabinets, CMA, CCI)](${SITE.url}/integrer/)`,
+    `- [Kit Prêt Factur-X 2027 (PDF A4 · 19 € net, TVA art. 293 B)](${SITE.url}/kit-facturx-2027/) : échéancier CGI, 4 nouvelles mentions obligatoires, checklist 15 points et modèle e-mail éditeur.`,
     `- [Méthodologie & transparence L.111-7 / D.111-7](${SITE.url}/methodologie/)`,
     "",
     `## Dossiers d'analyse chiffrés & Bulletins hebdomadaires (${ALL_ANALYSES.length})`,
