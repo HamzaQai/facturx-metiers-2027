@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Simulator from "../../components/Simulator.astro";
+import EcosystemCrossSell from "../../components/EcosystemCrossSell.astro";
 import { METIERS, METIER_MAP, type MetierProfile } from "../../data/metiers";
 import { COMPARATIFS } from "../../data/comparatifs";
 import { getAnalysesForMetier } from "../../data/analyses";
@@ -482,5 +483,7 @@ const jsonLd = [
         </div>
       </div>
     </section>
+
+    <EcosystemCrossSell className="mt-10" />
   </article>
 </BaseLayout>
