@@ -15,6 +15,7 @@ export const GET: APIRoute = () => {
     { path: "/calendrier-2026-2027/", lastmod: SITE.lastVerified, priority: "0.9", changefreq: "monthly" },
     { path: "/amende-facture-electronique/", lastmod: SITE.lastVerified, priority: "0.9", changefreq: "monthly" },
     { path: "/journal-des-prix/", lastmod: SITE.lastVerified, priority: "0.85", changefreq: "weekly" },
+    { path: "/kit-facturx-2027/", lastmod: SITE.lastVerified, priority: "0.8", changefreq: "monthly" },
     { path: "/integrer/", lastmod: SITE.lastVerified, priority: "0.7", changefreq: "monthly" },
     { path: "/methodologie/", lastmod: SITE.lastVerified, priority: "0.6", changefreq: "monthly" },
     { path: "/mentions-legales/", lastmod: SITE.lastVerified, priority: "0.3", changefreq: "yearly" },

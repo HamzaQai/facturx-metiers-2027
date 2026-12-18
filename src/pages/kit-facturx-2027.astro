@@ -1,0 +1,136 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import products from "../../config/products.json";
+import { SITE } from "../config/site";
+
+const kit = products.kit_facturx_2027;
+const hasStripe = typeof kit.stripe_payment_link === "string" && kit.stripe_payment_link.startsWith("https://buy.stripe.com/");
+const ctaHref = hasStripe ? kit.stripe_payment_link : kit.fallback_mailto;
+const ctaLabel = hasStripe
+  ? `Télécharger le Kit PDF (${kit.price_eur} € net) →`
+  : `Recevoir le lien Stripe & le PDF (${kit.price_eur} € net) →`;
+
+const modules = [
+  {
+    num: "01",
+    title: "Échéancier légal & barème des amendes CGI",
+    desc: "Dates exactes (01/09/2026 réception pour tous · 01/09/2027 émission PME/TPE/micro), plafonds 15 000 €/an (art. 1737 III & 1788 D) et recours au droit à l'erreur sous 30 jours.",
+  },
+  {
+    num: "02",
+    title: "Les 4 nouvelles mentions obligatoires à paramétrer",
+    desc: "Guide concret par champ : SIREN client 9 chiffres, catégorie d'opération (biens / services / mixte), adresse de livraison distincte et mention TVA sur les débits.",
+  },
+  {
+    num: "03",
+    title: "Matrice décisionnelle PA DGFiP par statut",
+    desc: "Arbitrage direct entre solutions à 0 € (Abby, Tiime Free, Indy), offres cabinets (Pennylane, Tiime) et pièges de volume (paliers 50 / 100 factures & bascule sur devis).",
+  },
+  {
+    num: "04",
+    title: "Checklist de migration 15 points sur 30 jours",
+    desc: "Plan semaine par semaine : nettoyage fichier clients/SIREN, contrôle IBAN fournisseurs (anti-FOVI), désignation PA de réception et archivage PDF/A-3 + XML.",
+  },
+  {
+    num: "05",
+    title: "E-mail prêt à envoyer à votre éditeur ou comptable",
+    desc: "Modèle copier-coller vérifiant l'immatriculation PA, la compatibilité FEC et l'absence de frais cachés par facture avant signature.",
+  },
+];
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: kit.name,
+  description: "Dossier PDF A4 prêt à l'emploi pour préparer le basculement Factur-X 2026-2027 : mentions obligatoires, checklist 15 points, arbitrage PA DGFiP et modèle d'email éditeur.",
+  brand: { "@type": "Brand", name: SITE.brand },
+  offers: {
+    "@type": "Offer",
+    price: String(kit.price_eur),
+    priceCurrency: "EUR",
+    availability: "https://schema.org/InStock",
+    url: `${SITE.url}/kit-facturx-2027/`,
+  },
+};
+---
+
+<BaseLayout
+  title="Kit Prêt Factur-X 2027 (PDF) : Checklist & Migration PA | Baromètre Factur-X"
+  description="Dossier PDF pratique (19 € net, TVA art. 293 B) : calendrier légal CGI 2026-2027, 4 nouvelles mentions obligatoires, checklist 15 points et modèle e-mail éditeur/comptable."
+  canonicalPath="/kit-facturx-2027/"
+  jsonLd={jsonLd}
+>
+  <section class="hero-grid-bg border-b border-slate-100 py-8 sm:py-10">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <div class="grid gap-6 lg:grid-cols-12 lg:items-start">
+        <div class="lg:col-span-7">
+          <p class="eyebrow !text-xs">Dossier pratique PDF A4 · Édition Décembre 2026</p>
+          <h1 class="mt-1 text-2xl font-bold leading-tight text-slate-950 sm:text-3xl">
+            Kit Prêt Factur-X 2027 : checklist dirigeant &amp; plan de bascule 30 jours
+          </h1>
+          <p class="mt-3 text-sm leading-relaxed text-slate-600">
+            Tout le référentiel opérationnel condensé en un document PDF structuré : obligations Loi de finances 2026 (n° 2026-103), 4 champs obligatoires à ajouter dans votre facturier et procédure complète pour éviter les amendes et les mauvaises surprises de tarification PA.
+          </p>
+        </div>
+
+        <aside class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-5">
+          <div class="flex items-baseline justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Format PDF A4 · Paiement unique</div>
+              <div class="mt-1 text-2xl font-bold tabular-nums text-slate-950">{kit.price_eur} € net</div>
+            </div>
+            <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+              {hasStripe ? "Livraison immédiate" : "Envoi sous 24 h"}
+            </span>
+          </div>
+          <p class="mt-3 text-xs leading-relaxed text-slate-600">
+            {kit.vat_notice}. Facture conforme avec SIREN émise systématiquement par IntelliaCore (Hamza Qaissi).
+          </p>
+          <a
+            href={ctaHref}
+            target={hasStripe ? "_blank" : undefined}
+            rel={hasStripe ? "noopener noreferrer" : undefined}
+            class="mt-4 flex min-h-[44px] w-full items-center justify-center rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-blue-700"
+          >
+            {ctaLabel}
+          </a>
+          <p class="mt-2.5 text-xs text-slate-500">
+            {hasStripe
+              ? "Paiement sécurisé par Stripe · PDF envoyé automatiquement après règlement."
+              : "Envoi direct du lien de paiement Stripe + PDF + facture acquittée sous 24 h ouvrées."}
+          </p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-[#FAFBFC] py-8 sm:py-10">
+    <div class="mx-auto max-w-5xl space-y-6 px-4 sm:px-6 lg:px-8">
+      <div>
+        <h2 class="text-lg font-bold text-slate-950">Contenu exact inclus dans le PDF</h2>
+        <p class="mt-1 text-xs text-slate-600 sm:text-sm">
+          Zéro remplissage : uniquement les grilles juridiques vérifiées, checklists opérationnelles et modèles prêts à envoyer.
+        </p>
+      </div>
+
+      <div class="grid gap-3 md:grid-cols-2">
+        {modules.map((m) => (
+          <article class="rounded-xl border border-slate-200 bg-white p-4">
+            <div class="font-mono-num text-xs font-bold text-blue-700">MODULE {m.num}</div>
+            <h3 class="mt-1 text-sm font-bold text-slate-950">{m.title}</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-600">{m.desc}</p>
+          </article>
+        ))}
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5">
+        <div class="text-xs leading-relaxed text-slate-600 sm:text-sm">
+          <strong class="text-slate-950">Notre engagement éditorial :</strong> notre simulateur et notre comparatif des 9 solutions restent 100 % gratuits, sans compte requis et sans biais commercial.
+        </div>
+        <a href="/" class="btn-secondary !min-h-[40px] shrink-0 text-xs">
+          Revenir au simulateur gratuit&nbsp;→
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

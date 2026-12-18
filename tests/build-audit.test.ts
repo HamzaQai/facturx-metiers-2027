@@ -12,7 +12,7 @@ import { getAllAffiliateMeta } from "../src/lib/affiliates.ts";
 import { runGenerator } from "../scripts/generate-weekly-bulletin.mjs";
 
 const DIST_DIR = path.resolve("dist");
-const EXPECTED_HTML_PAGES = 55 + 1 + 1 + ALL_ANALYSES.length; // 55 core + 404.html + /analyses/ hub + pillar & weekly analyses
+const EXPECTED_HTML_PAGES = 56 + 1 + 1 + ALL_ANALYSES.length; // 56 core (incl. /kit-facturx-2027/) + 404.html + /analyses/ hub + pillar & weekly analyses
 const EXPECTED_SITEMAP_URLS = EXPECTED_HTML_PAGES - 2; // minus noindex /embed/ and /404.html
 
 function walkHtml(dir: string): string[] {
