@@ -65,7 +65,9 @@ describe("Anti-Bot & QA Click Bypass + _routes.json guard (/go/*)", () => {
     assert.ok(fnSrc.includes("export const onRequestHead = onRequestGet"));
 
     const routes = JSON.parse(fs.readFileSync(path.resolve("public/_routes.json"), "utf-8"));
-    assert.deepEqual(routes.include, ["/go/*"]);
+    assert.deepEqual(routes.include, ["/*"]);
+    assert.ok(routes.exclude.includes("/_astro/*"));
+    assert.ok(!routes.exclude.includes("/go/*"));
 
     const robots = fs.readFileSync(path.resolve("public/robots.txt"), "utf-8");
     assert.ok(robots.includes("Disallow: /go/"));

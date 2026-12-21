@@ -222,6 +222,19 @@ describe("Static build output audit (dist/) — Super Board V3 Invariants", () =
 
       if (!isNonIndexable) {
         assert.ok(content.includes("<title>"), `Missing <title> in ${relFile}`);
+        const rawTitleMatch = content.match(/<title>([^<]+)<\/title>/);
+        if (rawTitleMatch) {
+          const decodedTitle = rawTitleMatch[1]
+            .replace(/&amp;/g, "&")
+            .replace(/&lt;/g, "<")
+            .replace(/&gt;/g, ">")
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'");
+          assert.ok(
+            decodedTitle.length <= 60,
+            `<title> exceeds 60 chars (${decodedTitle.length}) in ${relFile}: "${decodedTitle}"`
+          );
+        }
         assert.ok(content.includes('name="description"'), `Missing meta description in ${relFile}`);
         assert.ok(content.includes('property="og:image"'), `Missing og:image in ${relFile}`);
         assert.ok(content.includes("og-image.png"), `Missing og-image.png URL in ${relFile}`);
