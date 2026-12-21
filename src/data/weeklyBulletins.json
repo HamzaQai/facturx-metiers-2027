@@ -3,9 +3,9 @@
     {
       "slug": "barometre-tarifs-pa-facturx",
       "datePublished": "2026-12-14",
-      "isoWeek": "2026-W51",
-      "dateModified": "2026-12-17",
-      "daysUntil2027": 258,
+      "isoWeek": "2026-W52",
+      "dateModified": "2026-12-21",
+      "daysUntil2027": 254,
       "lastVerified": "2026-12-13",
       "paCount": 7,
       "scCount": 2,
@@ -16,7 +16,7 @@
       "hasRealDelta": false,
       "priceChanges": [],
       "statusChanges": [],
-      "movementSummary": "Grilles publiques stables sur les 9 solutions vérifiées (7 PA immatriculées DGFiP, dont 5 à 0 €/an) ; échéance émission PME/TPE dans J-258."
+      "movementSummary": "Grilles publiques stables sur les 9 solutions vérifiées (7 PA immatriculées DGFiP, dont 5 à 0 €/an) ; échéance émission PME/TPE dans J-254."
     }
   ]
 }
