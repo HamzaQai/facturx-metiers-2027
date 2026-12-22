@@ -78,12 +78,12 @@ export const STATUS_LABELS: Record<LegalStatus, string> = {
 };
 
 export const STATUS_SHORT_LABELS: Record<LegalStatus, string> = {
-  micro: "Micro-entreprise",
-  ei: "Entreprise Individuelle",
+  micro: "Micro",
+  ei: "EI (Indiv.)",
   eurl_sasu: "EURL / SASU",
   sarl_sas: "SARL / SAS",
-  liberal: "Profession libérale",
-  association: "Association loi 1901",
+  liberal: "Libéral",
+  association: "Association",
 };
 
 export const SECTOR_LABELS: Record<SectorId, string> = {

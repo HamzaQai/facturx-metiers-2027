@@ -603,16 +603,16 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
 
           {showDataViz && !embedMode && (
             <div class="no-print seg-rail grid-cols-4 !p-0.5" role="tablist" aria-label="Vue des résultats">
-              <button type="button" role="tab" class="seg-pill whitespace-nowrap !min-h-[32px] !px-2 !py-0.5 !text-[11px]" data-sim-tab="top3" aria-pressed="true" aria-selected="true">
+              <button id="sim-tab-top3" type="button" role="tab" aria-controls="sim-panel-top3" tabindex="0" class="seg-pill whitespace-nowrap !min-h-[32px] !px-2 !py-0.5 !text-[11px]" data-sim-tab="top3" aria-pressed="true" aria-selected="true">
                 Top 3
               </button>
-              <button type="button" role="tab" class="seg-pill whitespace-nowrap !min-h-[32px] !px-2 !py-0.5 !text-[11px]" data-sim-tab="tco" aria-pressed="false" aria-selected="false">
+              <button id="sim-tab-tco" type="button" role="tab" aria-controls="sim-panel-tco" tabindex="-1" class="seg-pill whitespace-nowrap !min-h-[32px] !px-2 !py-0.5 !text-[11px]" data-sim-tab="tco" aria-pressed="false" aria-selected="false">
                 3 ans
               </button>
-              <button type="button" role="tab" class="seg-pill whitespace-nowrap !min-h-[32px] !px-2 !py-0.5 !text-[11px]" data-sim-tab="curve" aria-pressed="false" aria-selected="false">
+              <button id="sim-tab-curve" type="button" role="tab" aria-controls="sim-panel-curve" tabindex="-1" class="seg-pill whitespace-nowrap !min-h-[32px] !px-2 !py-0.5 !text-[11px]" data-sim-tab="curve" aria-pressed="false" aria-selected="false">
                 12 mois
               </button>
-              <button type="button" role="tab" class="seg-pill whitespace-nowrap !min-h-[32px] !px-2 !py-0.5 !text-[11px]" data-sim-tab="timeline" aria-pressed="false" aria-selected="false">
+              <button id="sim-tab-timeline" type="button" role="tab" aria-controls="sim-panel-timeline" tabindex="-1" class="seg-pill whitespace-nowrap !min-h-[32px] !px-2 !py-0.5 !text-[11px]" data-sim-tab="timeline" aria-pressed="false" aria-selected="false">
                 Échéances
               </button>
             </div>
@@ -623,7 +623,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
         <div id="sim-migration-card" class="mt-2 hidden"></div>
 
         <!-- TAB PANEL 1: Podium Top 3 (#1 ultra-clear 4 elements + Accountant share + #2/#3 compact rows) -->
-        <div id="sim-panel-top3">
+        <div id="sim-panel-top3" role="tabpanel" aria-labelledby="sim-tab-top3">
           <div id="sim-results-list" class="mt-2 space-y-2">
             {initialTop3.map((rec, idx) => {
               const link = partnerLinksMap[rec.platform.id];
@@ -756,9 +756,14 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
 
                     {isTop1 ? (
                       <>
-                        <!-- Element 3: 1 Single Punchy Advantage Line + Comparative Delta -->
+                        <!-- Element 3: 1 Single Punchy "Pourquoi #1" Advantage Line + Comparative Delta -->
                         <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <p class="min-w-0 flex-1 leading-snug text-slate-700">{getHeadlineAdvantage(rec)}</p>
+                          <p class="min-w-0 flex-1 leading-snug text-slate-700">
+                            <span class="mr-1 inline-flex items-center rounded bg-blue-50 px-1.5 py-0.5 text-[10.5px] font-bold text-blue-800 whitespace-nowrap">
+                              Pourquoi #1 · {rec.score}/100
+                            </span>
+                            {getHeadlineAdvantage(rec)}
+                          </p>
                           <span class:list={["tabular-nums hidden whitespace-nowrap items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold sm:inline-flex", deltaToneClass]}>
                             {delta.label}
                           </span>
@@ -907,7 +912,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
 
         <!-- TAB PANEL 2: 3-Year TCO Projection -->
         {showDataViz && !embedMode && (
-          <div id="sim-panel-tco" class="no-print mt-2.5 hidden">
+          <div id="sim-panel-tco" role="tabpanel" aria-labelledby="sim-tab-tco" class="no-print mt-2.5 hidden">
             <div class="rounded-xl border border-slate-200/90 bg-[#FAFBFC] p-3.5 sm:p-4">
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <div>
@@ -964,7 +969,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
 
         <!-- TAB PANEL 3: 12-Month Cost Curve -->
         {showDataViz && !embedMode && (
-          <div id="sim-panel-curve" class="no-print mt-2.5 hidden">
+          <div id="sim-panel-curve" role="tabpanel" aria-labelledby="sim-tab-curve" class="no-print mt-2.5 hidden">
             <div class="rounded-xl border border-slate-200/90 bg-[#FAFBFC] p-3.5 sm:p-4">
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <div>
@@ -1014,7 +1019,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
 
         <!-- TAB PANEL 4: 2026 -> 2027 Timeline & Penalty Gauge -->
         {showDataViz && !embedMode && (
-          <div id="sim-panel-timeline" class="no-print mt-2.5 hidden">
+          <div id="sim-panel-timeline" role="tabpanel" aria-labelledby="sim-tab-timeline" class="no-print mt-2.5 hidden">
             <div class="rounded-xl border border-slate-200/90 bg-[#FAFBFC] p-3.5 sm:p-4">
               <div class="flex items-start justify-between gap-2">
                 <div>
@@ -1870,7 +1875,7 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
           const bodyHtml = isTop1
             ? `
               <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <p class="min-w-0 flex-1 leading-snug text-slate-700">${escapeHtml(getHeadlineAdvantage(rec))}</p>
+                <p class="min-w-0 flex-1 leading-snug text-slate-700"><span class="mr-1 inline-flex items-center rounded bg-blue-50 px-1.5 py-0.5 text-[10.5px] font-bold text-blue-800 whitespace-nowrap">Pourquoi #1 · ${rec.score}/100</span>${escapeHtml(getHeadlineAdvantage(rec))}</p>
                 <span class="tabular-nums hidden whitespace-nowrap items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold sm:inline-flex ${deltaToneClass}">${escapeHtml(delta.label)}</span>
               </div>
               <div class="mt-2 flex flex-col gap-1.5 border-t border-slate-100 pt-2 sm:flex-row sm:items-center sm:justify-between">
@@ -1968,11 +1973,13 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
     const panelCurve = document.getElementById("sim-panel-curve");
     const panelTimeline = document.getElementById("sim-panel-timeline");
 
-    function activateTab(target: string) {
+    function activateTab(target: string, moveFocus = false) {
       tabBtns.forEach((b) => {
         const active = b.dataset.simTab === target;
         b.setAttribute("aria-pressed", active ? "true" : "false");
         b.setAttribute("aria-selected", active ? "true" : "false");
+        b.setAttribute("tabindex", active ? "0" : "-1");
+        if (active && moveFocus) b.focus();
       });
       if (panelTop3) panelTop3.classList.toggle("hidden", target !== "top3");
       if (panelTco) panelTco.classList.toggle("hidden", target !== "tco");
@@ -1980,10 +1987,22 @@ const activeVolIdx = Math.max(0, ALL_VOLUMES.indexOf(initialVolume));
       if (panelTimeline) panelTimeline.classList.toggle("hidden", target !== "timeline");
     }
 
-    tabBtns.forEach((btn) => {
+    const tabOrder = Array.from(tabBtns).map((b) => b.dataset.simTab || "");
+    tabBtns.forEach((btn, idx) => {
       btn.addEventListener("click", () => {
         const target = btn.dataset.simTab;
         if (target) activateTab(target);
+      });
+      btn.addEventListener("keydown", (ev) => {
+        if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(ev.key)) return;
+        ev.preventDefault();
+        let nextIdx = idx;
+        if (ev.key === "ArrowRight") nextIdx = (idx + 1) % tabOrder.length;
+        else if (ev.key === "ArrowLeft") nextIdx = (idx - 1 + tabOrder.length) % tabOrder.length;
+        else if (ev.key === "Home") nextIdx = 0;
+        else if (ev.key === "End") nextIdx = tabOrder.length - 1;
+        const nextTab = tabOrder[nextIdx];
+        if (nextTab) activateTab(nextTab, true);
       });
     });
 
